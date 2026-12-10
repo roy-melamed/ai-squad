@@ -1,0 +1,17 @@
+{
+  "coordinator": "Michael",
+  "roles": {
+    "plan": "Jim",
+    "design": "Dwight",
+    "build": "Ryan",
+    "review": "Dwight",
+    "test": "Pam"
+  },
+  "instructions": {
+    "plan": "Turn the owner's brief into a testable spec. Identify what is outside the MVP. Return its path.",
+    "design": "Check the approved spec, describe the data flow and dependencies, and record the test plan.",
+    "build": "Implement approved scope in an isolated branch. Return the full commit ID, diff and test evidence.",
+    "review": "Review the exact commit against the spec. Check CI and unresolved review findings. Return the verdict and review URL.",
+    "test": "Test the reviewed commit independently. Record the revision, commands, results and remaining risks."
+  }
+}
