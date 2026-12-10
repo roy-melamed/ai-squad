@@ -1,5 +1,7 @@
 # Connect a worker
 
+For the built-in model runner, follow [Run a real squad](live.md). You only need this contract if you are writing a custom adapter or making individual claims by hand.
+
 AI Squad speaks JSON over standard input and output. The same interface works for a script, an agent CLI wrapper, or an existing orchestrator. It uses no cloud SDK. All commands here assume the toolkit is installed in a virtual environment.
 
 ## Choose the instructions

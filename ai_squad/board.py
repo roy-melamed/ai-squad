@@ -133,13 +133,14 @@ class Board:
                 self.log(key, "added", brief=brief)
             return self.item(key)
 
-    def claim(self, key=None):
+    def claim(self, key=None, *, manual_test=False):
         with self.write():
             row = self.db.execute("""
                 SELECT * FROM items WHERE active IS NULL AND hold IS NULL
                 AND phase IN ('plan','design','build','review','test')
-                AND (? IS NULL OR id=?) ORDER BY generation,rowid LIMIT 1
-            """, (key, key)).fetchone()
+                AND (? IS NULL OR id=?) AND (phase != 'test' OR ? = 0)
+                ORDER BY generation,rowid LIMIT 1
+            """, (key, key, manual_test)).fetchone()
             if not row:
                 return None
             phase, key, job = row["phase"], row["id"], uuid.uuid4().hex
