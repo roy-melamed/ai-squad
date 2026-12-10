@@ -8,6 +8,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from .board import Board, initialize
+from . import issues, live
 
 
 def demo():
@@ -66,6 +67,21 @@ def parser():
     root.add_argument("--root", type=Path, default=Path.cwd(), help="project folder")
     commands = root.add_subparsers(dest="command", required=True)
     commands.add_parser("demo", help="simulate handoffs using a temporary board")
+    setup = commands.add_parser("setup", help="configure real model calls for a Git project")
+    setup.add_argument("--provider", choices=("ollama", "openai", "compatible"))
+    setup.add_argument("--model", help="default chat model ID")
+    setup.add_argument("--phase-model", action="append", default=[], metavar="PHASE=MODEL")
+    setup.add_argument("--base-url", help="compatible API base URL including /v1")
+    setup.add_argument("--edit", action="append", default=[], help="editable file, repeatable")
+    setup.add_argument("--read", action="append", default=[], help="context file, repeatable")
+    setup.add_argument("--image", help="locally installed Docker test image")
+    setup.add_argument("--check", help="fixed command inside the disposable test container")
+    setup.add_argument("--manual", action="store_true", help="pause at test for independent manual checks")
+    setup.add_argument("--kit", type=Path, help="path to the AI Squad clone")
+    start = commands.add_parser("start", help="run real model calls until a gate or step limit")
+    start.add_argument("--item", help="work only on one item")
+    start.add_argument("--limit", type=int, default=8, help="maximum model steps per invocation")
+    start.add_argument("--watch", type=int, metavar="SECONDS", help="wait for more work when idle")
     init = commands.add_parser("init", help="create local configuration without overwriting")
     init.add_argument("--kit", type=Path, metavar="CLONE",
                       help="copy portable agents, skills and templates from an AI Squad clone")
@@ -73,6 +89,10 @@ def parser():
     add = commands.add_parser("add", help="register a brief once")
     add.add_argument("key")
     add.add_argument("brief")
+    intake = commands.add_parser("import-issue", help="copy one GitHub or Jira issue to a local brief")
+    intake.add_argument("key", help="local item ID")
+    intake.add_argument("source", choices=("github", "jira"))
+    intake.add_argument("reference", help="owner/repo#123 or PROJECT-7")
     claim = commands.add_parser("claim", help="reserve one job and print a JSON packet")
     claim.add_argument("key", nargs="?")
     show = commands.add_parser("history", help="read one item's audit trail")
@@ -109,16 +129,23 @@ def main():
         if method == "init":
             print(initialize(root, kit=args["kit"]) / "team.json")
             return 0
+        if method == "setup":
+            print(json.dumps(live.setup(root.resolve(), **args), indent=2))
+            return 0
         board = Board(root)
         try:
-            if method == "run":
+            if method == "start":
+                return live.start(root.resolve(), board, **args)
+            if method == "import-issue":
+                answer = board.add(args["key"], issues.issue(args["source"], args["reference"]))
+            elif method == "run":
                 answer = run_adapter(board, args["item"], args["adapter"], args["timeout"])
             else:
                 answer = getattr(board, method)(**args)
             print(json.dumps(answer, indent=2, ensure_ascii=False))
         finally:
             board.db.close()
-    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as exc:
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error, subprocess.SubprocessError) as exc:
         print(f"ai-squad: {exc}", file=sys.stderr)
         return 1
     return 0

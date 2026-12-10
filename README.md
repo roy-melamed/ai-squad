@@ -1,12 +1,41 @@
 # AI Squad
 
-**Six agent profiles, three reusable skills and a local queue for teams that build software.**
+**Choose your models, give the squad a task and review a real Git branch.**
 
 Start with a brief. A planner turns it into acceptance checks, a developer implements the approved scope, and separate reviewers and testers check the result. You decide what to build and whether the evidence is good enough to accept it.
 
-Use the Markdown files with any model or agent runner, or follow the same process manually. The optional Python queue saves assignments, revisions and decisions in SQLite. No provider account, cloud service or tracker is required to try it.
+The built-in runner calls a chat model for each phase and saves the results locally. A Python coordinator owns the queue. Each role gets a fresh request with its own instructions. Use one model or choose different models for different phases on the same endpoint. No integration code is required.
 
-[Meet the agents](#meet-the-agents) · [Set up your squad](#set-up-your-squad) · [Connect a worker](docs/adapters.md) · [Project case study](projects/url-shortener.md) · [MIT license](LICENSE)
+[Run a real task](#run-a-real-task) · [Try the sample project](docs/live.md#try-the-calculator) · [Meet the agents](#meet-the-agents) · [Project case study](projects/url-shortener.md) · [MIT license](LICENSE)
+
+## Run a real task
+
+You need Python 3.10+, Git with a commit identity, and a chat model that can return JSON. Choose a locally running Ollama model, an OpenAI API model, or a compatible Chat Completions endpoint. For automated checks, have a local Docker image with your test dependencies. You can also verify changes manually.
+
+```sh
+git clone https://github.com/roy-melamed/ai-squad.git
+cd ai-squad
+python -m ai_squad --root ../my-project setup
+```
+
+Replace `../my-project` with the root of your own Git repository. Use a project you trust with at least one commit. The wizard asks for your model, editable files, read-only context and verification method. Model calls can cost money. Review the [data and permissions](docs/live.md#what-leaves-your-machine) before using a hosted endpoint.
+
+```sh
+python -m ai_squad --root ../my-project add TASK-1 "Fix the incorrect subtotal when quantity is zero"
+python -m ai_squad --root ../my-project start --item TASK-1
+```
+
+Read the proposed scope and acceptance examples. If they match your request, record the decision and continue.
+
+```sh
+python -m ai_squad --root ../my-project decide TASK-1 approve "The proposed examples cover the intended change"
+python -m ai_squad --root ../my-project start --item TASK-1
+python -m ai_squad --root ../my-project status
+```
+
+The candidate lives on a separate local branch. Your current checkout and index stay untouched. Review the diff and evidence, then accept the exact tested revision or request changes. Nothing is pushed, merged or deployed automatically.
+
+**New to this?** [Run the included calculator exercise](docs/live.md#try-the-calculator) with three failing checks. The [runner guide](docs/live.md) also covers per-phase models, continuous queue processing, manual testing, optional issue imports and recovery.
 
 ## Meet the agents
 
@@ -27,12 +56,7 @@ The names come from the original team. Choose your own display names and routing
 - [Product discovery](skills/product-discovery/SKILL.md) turns a rough idea into a brief through a short interview.
 - [Reconcile a handoff](skills/reconcile-handoff/SKILL.md) handles duplicate events, missing replies, holds and interrupted work.
 
-## Set up your squad
-
-```sh
-git clone https://github.com/roy-melamed/ai-squad.git
-cd ai-squad
-```
+## Other ways to use the kit
 
 ### Option 1 · Use just the Markdown
 
@@ -45,7 +69,7 @@ A first message for the coordinator might be
 
 > We want people to export one selected row as a CSV file. Start with the smallest useful version. Give the planner the brief and bring me the acceptance examples and exclusions before implementation.
 
-### Option 2 · Add the local queue
+### Option 2 · Simulate the workflow without a model
 
 Use Python 3.10 or newer. Run these commands from the clone. On systems that use `python3` or `py`, substitute that command for `python`.
 
@@ -81,7 +105,7 @@ python -m ai_squad --root ../my-project init --kit .
 
 The initializer refuses to overwrite an existing board. Plain `init` still creates the lightweight configuration. To adopt the kit on an existing board, initialize a separate scratch folder and compare the files first. Keep the existing database and any active claims intact.
 
-Each kit-backed worker packet includes the working agreement, the assigned Markdown profile, project context and phase instruction in `instruction`. The other profiles and integration settings stay local. Keep credentials and private data out of the packets and configuration. Read the [adapter guide](docs/adapters.md) to connect real workers. Installing the kit alone does not start agents.
+Each kit-backed worker packet includes the working agreement, the assigned Markdown profile, project context and phase instruction in `instruction`. The other profiles and integration settings stay local. Keep credentials and private data out of the packets and configuration. The [adapter guide](docs/adapters.md) covers custom runners if you prefer your own integration. Use a separate board for simulated work.
 
 ## How work moves
 
@@ -106,7 +130,7 @@ Discovery happens before planning. The coordinator manages handoffs across all f
 
 The queue claims a job atomically. A missing reply leaves the job reserved for investigation. A refusal holds the affected item. Another call can pick an independent item. Your runner must verify dependencies and identities, supply the actual work environment and check evidence. The CLI uses Git commit IDs for revisions. The Markdown workflow can use any immutable artifact identifier.
 
-Each `run` executes one step. There is no bundled model, background scheduler, merge bot or deployment service. Keep human decisions and release permissions outside worker access.
+Each `run` executes one adapter step. The built-in `start` loop processes eligible items until it reaches a gate or its step budget. Add `--watch 15` to poll while the process is running. Keep human decisions and release permissions outside worker access.
 
 ## Where it came from
 
