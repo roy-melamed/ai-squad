@@ -1,0 +1,24 @@
+{
+  "coordinator": "coordinator",
+  "roles": {
+    "plan": "planner",
+    "design": "architect",
+    "build": "developer",
+    "review": "reviewer",
+    "test": "verifier"
+  },
+  "profiles": {
+    "plan": "jim.md",
+    "design": "dwight.md",
+    "build": "ryan.md",
+    "review": "dwight.md",
+    "test": "pam.md"
+  },
+  "instructions": {
+    "plan": "Write a testable specification from the brief. Return the artifact reference for the owner's scope decision.",
+    "design": "Check the approved requirements. Document boundaries, dependencies, alternatives and verification steps.",
+    "build": "Implement approved scope in isolation. Return evidence and a full lowercase Git commit ID.",
+    "review": "Review the exact submitted revision. Return the revision, findings and durable verdict reference.",
+    "test": "Independently test the reviewed revision. Return the revision, outcomes, skips and evidence reference."
+  }
+}

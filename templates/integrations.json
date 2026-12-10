@@ -1,0 +1,39 @@
+{
+  "tracker": {
+    "enabled": false,
+    "project": "",
+    "states": {
+      "plan": "",
+      "scope": "",
+      "design": "",
+      "build": "",
+      "review": "",
+      "test": "",
+      "accept": "",
+      "closed": ""
+    },
+    "unknown_state": "hold_and_notify_once"
+  },
+  "review": {
+    "enabled": false,
+    "repository": "",
+    "target": "",
+    "required_checks": []
+  },
+  "runner": {
+    "enabled": false,
+    "bindings": {
+      "coordinator": "",
+      "discovery": "",
+      "planner": "",
+      "architect": "",
+      "developer": "",
+      "reviewer": "",
+      "verifier": ""
+    }
+  },
+  "release": {
+    "enabled": false,
+    "requires_separate_human_authorization": true
+  }
+}

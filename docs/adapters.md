@@ -2,6 +2,16 @@
 
 AI Squad speaks JSON over standard input and output. The same interface works for a script, an agent CLI wrapper, or an existing orchestrator. It uses no cloud SDK. All commands here assume the toolkit is installed in a virtual environment.
 
+## Choose the instructions
+
+Use plain `ai-squad init` for short instructions, or `ai-squad init --kit /path/to/ai-squad` once in a new project to copy the [profiles](../agents/), [skills](../skills/) and [templates](../templates/). Both modes use the same packet and result format. The example below shows the short form.
+
+For the full kit, edit `.squad/team.json` to route each phase. The `roles` values name the recipients. The `profiles` values select one of the six copied Markdown filenames. You can rename a role without changing its profile file. Keep the profile mapping if you copy role names from [the named example](../examples/team.json). Edit the local Markdown to customize responsibilities.
+
+At the start of each CLI invocation the queue reads the local working agreement, assigned profiles, project context and instructions. A claim snapshots the resulting instruction. A changed profile affects new claims only. The project JSON is sent in full. Keep it free of secrets. Your adapter supplies any relevant artifacts from the project, including referenced documents the recipient cannot read directly.
+
+The coordinator and optional product manager work outside the five queue phases. Load their profiles and applicable skills in the runner you choose. The [integration worksheet](../templates/integrations.json) is for that runner. Bind role names to recipients using your own trusted configuration. Resolve tracker states and permissions before enabling writes. The queue never reads this worksheet or executes commands from it.
+
 ## Start with a task
 
 ```sh

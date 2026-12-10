@@ -1,0 +1,9 @@
+{
+  "name": "My project",
+  "goal": "Describe the smallest useful outcome and who needs it.",
+  "scope_source": "Point to the current owner-approved brief or decision record.",
+  "constraints": [],
+  "required_checks": [],
+  "evidence_location": "Use a durable project document or review record.",
+  "delivery_policy": "Local work only. No publishing, merging or deploying without separate authorization."
+}

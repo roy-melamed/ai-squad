@@ -6,6 +6,8 @@ import re
 import sqlite3
 import uuid
 
+from .kit import read_kit, worker_prompts
+
 ROLES = {
     "plan": "planner",
     "design": "architect",
@@ -53,11 +55,15 @@ def encode(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False)
 
 
-def initialize(root):
+def initialize(root, kit=None):
     folder = Path(root) / ".squad"
-    folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     config = {"coordinator": "coordinator", "roles": ROLES, "instructions": PROMPTS}
-    (folder / "team.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf8")
+    files = read_kit(kit) if kit is not None else {"team.json": json.dumps(config, indent=2) + "\n"}
+    folder.mkdir(mode=0o700, parents=True, exist_ok=False)
+    for name, content in files.items():
+        target = folder / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf8")
     (folder / ".gitignore").write_text("*.sqlite3*\n", encoding="utf8")
     return folder
 
@@ -75,6 +81,8 @@ class Board:
                 required(value)
         if len({self.roles[k].strip().casefold() for k in ("build", "review", "test")}) != 3:
             raise ValueError("use distinct developer, reviewer and verifier roles")
+        if "profiles" in cfg:
+            self.prompts = worker_prompts(folder, cfg["profiles"], self.prompts)
         self.db = sqlite3.connect(folder / "board.sqlite3", timeout=10, isolation_level=None)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON")
