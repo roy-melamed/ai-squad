@@ -66,7 +66,9 @@ def parser():
     root.add_argument("--root", type=Path, default=Path.cwd(), help="project folder")
     commands = root.add_subparsers(dest="command", required=True)
     commands.add_parser("demo", help="simulate handoffs using a temporary board")
-    commands.add_parser("init", help="create local configuration without overwriting")
+    init = commands.add_parser("init", help="create local configuration without overwriting")
+    init.add_argument("--kit", type=Path, metavar="CLONE",
+                      help="copy portable agents, skills and templates from an AI Squad clone")
     commands.add_parser("status", help="list items, holds, jobs and claim times")
     add = commands.add_parser("add", help="register a brief once")
     add.add_argument("key")
@@ -105,7 +107,7 @@ def main():
             demo()
             return 0
         if method == "init":
-            print(initialize(root) / "team.json")
+            print(initialize(root, kit=args["kit"]) / "team.json")
             return 0
         board = Board(root)
         try:

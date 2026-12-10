@@ -1,33 +1,87 @@
 # AI Squad
 
-**Give a team of coding agents one queue, a clear handoff, and two places to stop for a human.**
+**Six agent profiles, three reusable skills and a local queue for teams that build software.**
 
-A developer finishes a change. The reviewer needs the exact commit, the approved scope, and the test results. If the coordinator crashes halfway through, a second worker shouldn't start the same job. AI Squad keeps that state in a local SQLite file and passes one JSON packet to each worker.
+Start with a brief. A planner turns it into acceptance checks, a developer implements the approved scope, and separate reviewers and testers check the result. You decide what to build and whether the evidence is good enough to accept it.
 
-[Try it](#run-the-demo) · [Connect your agents](docs/adapters.md) · [See the URL shortener it came from](projects/url-shortener.md) · [MIT license](LICENSE)
+Use the Markdown files with any model or agent runner, or follow the same process manually. The optional Python queue saves assignments, revisions and decisions in SQLite. No provider account, cloud service or tracker is required to try it.
 
-## Run the demo
+[Meet the agents](#meet-the-agents) · [Set up your squad](#set-up-your-squad) · [Connect a worker](docs/adapters.md) · [Project case study](projects/url-shortener.md) · [MIT license](LICENSE)
 
-Use Python 3.10 or newer. No accounts, API keys, containers, or third-party runtime packages are required.
+## Meet the agents
+
+The names come from the original team. Choose your own display names and routing in [team.json](templates/team.json). The profiles are ordinary Markdown instructions.
+
+| Profile | Responsibility | What you get |
+| --- | --- | --- |
+| [Michael](agents/michael.md) | Coordination | A clear next assignment, decision or blocker for each item |
+| [Product manager](agents/product-manager.md) | Optional discovery | A brief with the smallest useful outcome and explicit exclusions |
+| [Jim](agents/jim.md) | Planning | Requirements with observable acceptance checks |
+| [Dwight](agents/dwight.md) | Architecture and independent review | A design, then a verdict on the exact implementation revision |
+| [Ryan](agents/ryan.md) | Development | An isolated change, revision and check results |
+| [Pam](agents/pam.md) | Independent verification | A report showing what passed, failed or could not run |
+
+### Skills
+
+- [Run a squad](skills/squad-it/SKILL.md) covers assignment, handoffs, rework, evidence and closeout.
+- [Product discovery](skills/product-discovery/SKILL.md) turns a rough idea into a brief through a short interview.
+- [Reconcile a handoff](skills/reconcile-handoff/SKILL.md) handles duplicate events, missing replies, holds and interrupted work.
+
+## Set up your squad
 
 ```sh
 git clone https://github.com/roy-melamed/ai-squad.git
 cd ai-squad
+```
+
+### Option 1 · Use just the Markdown
+
+1. Copy [agents](agents/), [skills](skills/) and [templates](templates/) together into your project. Keep their relative layout so the links still work.
+2. Fill in [project.json](templates/project.json) and adapt the [working agreement](templates/AGENTS.md) to your project. Keep any existing project instructions intact.
+3. Give the coordinator the working agreement, project context, Michael’s profile and the squad skill. Give each worker its profile, the agreement, relevant project context and a single assignment. Use your runner’s instruction field or load the files as context.
+4. Start from an existing brief or ask the product manager to run discovery. Keep a shared record of assignments and evidence. Check the scope yourself before design and the tested revision before acceptance.
+
+A first message for the coordinator might be
+
+> We want people to export one selected row as a CSV file. Start with the smallest useful version. Give the planner the brief and bring me the acceptance examples and exclusions before implementation.
+
+### Option 2 · Add the local queue
+
+Use Python 3.10 or newer. Run these commands from the clone. On systems that use `python3` or `py`, substitute that command for `python`.
+
+```sh
 python -m ai_squad demo
+python -m ai_squad --root sandbox init --kit .
+python -m ai_squad --root sandbox add CSV-1 "Export the selected row as CSV"
+python -m ai_squad --root sandbox run -- python examples/worker.py
+python -m ai_squad --root sandbox status
 ```
 
-The demo simulates two work items in a temporary directory. A coordinator receives the same refusal twice. That item stays on hold while a second moves from planning through independent verification.
+The demo uses a temporary board. It shows a repeated refusal recorded once while another item proceeds. The sandbox example uses a simulated worker with fictional evidence. The first item now waits at `scope`. A second `run` prints `null` until the owner decides.
 
-```text
-DOC-1   duplicate refusal event -> one hold, no redispatch
-APP-2   planner      plan    -> scope
-APP-2   owner        scope   -> design (simulated)
-APP-2   architect    design  -> build
-APP-2   developer    build   -> review
-APP-2   reviewer     review  -> test
-APP-2   verifier     test    -> accept
-APP-2   waiting for a human to accept the tested revision
+```sh
+python -m ai_squad --root sandbox decide CSV-1 approve "One selected row, including column names"
+python -m ai_squad --root sandbox run -- python examples/worker.py
+python -m ai_squad --root sandbox history CSV-1
 ```
+
+For your own project, replace `sandbox` with its directory. From the clone, run the following once, then customize the files under `.squad/` before claiming real work.
+
+```sh
+python -m ai_squad --root ../my-project init --kit .
+```
+
+| Project file | What to customize |
+| --- | --- |
+| [team.json](templates/team.json) | Map phases to role names, profile files and short assignment instructions. [Original names](examples/team.json) are optional. |
+| [project.json](templates/project.json) | Set the goal, approved source, constraints, required checks and evidence location. Everything here goes to workers. |
+| [templates/AGENTS.md](templates/AGENTS.md) | Set shared rules for scope, evidence, holds and release authority. |
+| [templates/integrations.json](templates/integrations.json) | Optional mapping worksheet for your own runner, tracker and review system. The queue does not activate integrations. |
+| [agents/](agents/) and [skills/](skills/) | Edit local profiles and procedures. Skills and coordinator instructions are loaded by you or your runner. |
+
+The initializer refuses to overwrite an existing board. Plain `init` still creates the lightweight configuration. To adopt the kit on an existing board, initialize a separate scratch folder and compare the files first. Keep the existing database and any active claims intact.
+
+Each kit-backed worker packet includes the working agreement, the assigned Markdown profile, project context and phase instruction in `instruction`. The other profiles and integration settings stay local. Keep credentials and private data out of the packets and configuration. Read the [adapter guide](docs/adapters.md) to connect real workers. Installing the kit alone does not start agents.
 
 ## How work moves
 
@@ -37,8 +91,8 @@ flowchart LR
   S -->|Yes| D[Design]
   S -->|Revise| P
   D --> B[Build]
-  B --> R[Review commit]
-  R -->|Pass| T[Test same commit]
+  B --> R[Review revision]
+  R -->|Pass| T[Test same revision]
   R -->|Changes| B
   T -->|Fail| B
   T -->|Pass| A{Owner accepts}
@@ -48,42 +102,15 @@ flowchart LR
   class S,A owner
 ```
 
-A coordinator selects ready work and passes it to the configured role. A worker returns evidence. The owner approves scope before design and accepts a specific tested revision at the end. Acceptance changes the local record only. The toolkit never merges or deploys anything.
+Discovery happens before planning. The coordinator manages handoffs across all five worker phases. The owner controls the two decision points. Use the [brief](templates/brief.md), [requirements](templates/requirements.md), [design](templates/design.md) and [evidence report](templates/evidence.md) as starting points.
 
-## Try a persistent board
+The queue claims a job atomically. A missing reply leaves the job reserved for investigation. A refusal holds the affected item. Another call can pick an independent item. Your runner must verify dependencies and identities, supply the actual work environment and check evidence. The CLI uses Git commit IDs for revisions. The Markdown workflow can use any immutable artifact identifier.
 
-Run these from the clone. Each `run` executes one step. The included worker is a deterministic example that returns fictional evidence. Use a scratch board for it.
+Each `run` executes one step. There is no bundled model, background scheduler, merge bot or deployment service. Keep human decisions and release permissions outside worker access.
 
-```sh
-python -m ai_squad --root sandbox init
-python -m ai_squad --root sandbox add CSV-1 "Export the selected row as CSV"
-python -m ai_squad --root sandbox run -- python examples/worker.py
-python -m ai_squad --root sandbox status
-```
+## Where it came from
 
-The item now waits at `scope`. A second `run` prints `null`. Record the scope decision and inspect the next handoff.
-
-```sh
-python -m ai_squad --root sandbox decide CSV-1 approve "One selected row, including column names"
-python -m ai_squad --root sandbox run -- python examples/worker.py
-python -m ai_squad --root sandbox history CSV-1
-```
-
-For another project, install this checkout with `python -m pip install .` in a virtual environment. Then run `ai-squad init` in that project's directory. Edit `.squad/team.json` to name your roles and set their instructions. [The original team's names](examples/team.json) are optional.
-
-| What can go wrong | How the queue responds |
-| --- | --- |
-| Two workers race for a job | A SQLite transaction records one claim. |
-| A model repeats a terminal event | The session and turn identify the observation. A duplicate has no second effect. |
-| A worker exits without a valid reply | The job remains claimed for reconciliation. Check its history before reporting an outcome. |
-| Review or verification asks for changes | A new build clears the old revision. Review and verification run again. |
-| A provider refuses one item | The item stays held. Other items can still advance. |
-
-## Where this fits
-
-This is the portable core of a workflow I used with Herdr, OpenCode, Jira and GitHub. It generalizes the handoff and decision rules into a standalone tool. The original squad built the [URL Shortener API](https://github.com/roy-melamed/url-shortener-api) before I packaged this version.
-
-Bring your own model or agent runner using the [adapter contract](docs/adapters.md). The queue records what trusted callers report. It cannot authenticate an agent, prove a test ran, or enforce repository permissions. Keep the owner commands and real release permissions outside worker access.
+I used an agent team to build the [URL Shortener API](https://github.com/roy-melamed/url-shortener-api). The [case study](projects/url-shortener.md) shows who wrote the code, what independent review caught and where I made product and acceptance decisions. This kit extracts the reusable parts of that workflow.
 
 ## Development
 
@@ -92,4 +119,4 @@ python -m unittest discover -s tests -v
 python -m ai_squad --help
 ```
 
-The tests use temporary boards and local subprocesses. Contributions should include a reproduction for any changed handoff, failure or recovery rule.
+To make the `ai-squad` command available from other projects, install the clone with `python -m pip install .` in a virtual environment. Pass the path to the clone as `--kit` when initializing a project with the Markdown files. The tests use temporary boards and local subprocesses.
