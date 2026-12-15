@@ -56,6 +56,35 @@ class QueueTest(unittest.TestCase):
         self.b.report(packet["job"], "blocked", "Review changed")
         self.assertEqual(self.b.claim("B")["prd_sha256"], digest)
 
+    def test_replan_legacy_job_preserves_history_and_refusals(self):
+        self.step("plan")
+        self.b.decide("A", "approve", "Ready")
+        job = self.b.claim()["job"]
+        self.b.db.execute("UPDATE jobs SET packet='{}' WHERE id=?", (job,))
+        with self.assertRaises(ValueError):
+            self.b.decide("A", "replan", "Still working")
+        self.b.report(job, "blocked", "Stopped and reconciled")
+        prior = self.b.history("A")
+        self.assertEqual(self.b.decide("A", "replan", "Resolved")["phase"], "plan")
+        self.assertEqual(self.b.history("A")[:len(prior)], prior)
+        self.step("plan", "refused")
+        with self.assertRaises(ValueError):
+            self.b.decide("A", "replan", "Must not bypass refusal")
+
+    def test_worker_not_started_after_prd_edit(self):
+        from unittest.mock import patch
+        claim = self.b.claim
+
+        def changed(key):
+            packet = claim(key)
+            (self.root / "PRD.md").write_text("Changed")
+            return packet
+
+        with patch.object(self.b, "claim", changed), patch("subprocess.run") as launch:
+            with self.assertRaises(ValueError):
+                run_adapter(self.b, "A", ["worker"], 1)
+            launch.assert_not_called()
+
     def test_new_prd_cannot_inherit_test_results(self):
         self.build()
         self.step("review", revision=REV)

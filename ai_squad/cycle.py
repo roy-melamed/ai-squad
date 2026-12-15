@@ -30,8 +30,10 @@ def cycle(
     """
     report = {name: [] for name in ("sent", "received", "settled", "waiting", "errors")}
     busy = set()
+    reserved = {}
     for job, state in store.active():
         if state == "reserved":
+            reserved[job.operation] = job
             continue
         busy.add(job.operation.issue)
         try:
@@ -65,8 +67,18 @@ def cycle(
             if binding is None:
                 continue
             operation = Operation(change.issue, change.kind, change.revision)
-            job = store.reserve(operation, event=change.event, target=binding.target,
-                                approval=binding.approval, expected_source=binding.source)
+            job = reserved.get(operation)
+            if job is None:
+                job = store.reserve(operation, event=change.event, target=binding.target,
+                                    approval=binding.approval, expected_source=binding.source)
+            elif (job.event, job.approval, job.expected_source) != (
+                change.event, binding.approval, binding.source,
+            ):
+                raise ValueError("conflicting reservation evidence")
+            elif job.target != binding.target:
+                job = store.rebind(job, binding.target, lambda _: eligible(change))
+                if job is None:
+                    continue
             if store.deliver(job, lambda _: eligible(change), send):
                 report["sent"].append(job.id)
                 busy.add(change.issue)

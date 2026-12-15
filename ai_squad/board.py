@@ -289,6 +289,9 @@ class Board:
                     self.current_evidence(key, digest)
             if action == "drop":
                 target = "closed"
+            elif action == "replan" and item["hold"] != "refused":
+                self.verified_prd()
+                target = "plan"
             elif item["hold"]:
                 if action != "resume" or item["hold"] == "refused":
                     raise ValueError("a refusal stays held; only retirement is available")

@@ -1,7 +1,7 @@
 """Durable reconciliation for a trusted, project-scoped periodic scanner."""
 
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import json
 import os
 import sqlite3
@@ -28,6 +28,7 @@ class SessionIdentity:
     project: ProjectIdentity
     role: str
     session: str
+    terminal: str = ""
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,7 @@ class Reservation:
     approval: str
     target: SessionIdentity
     expected_source: str = ""
+    binding_version: int = 0
 
 
 @dataclass(frozen=True)
@@ -117,6 +119,9 @@ class Reconciler:
                 """CREATE TABLE IF NOT EXISTS operations (
                        id TEXT PRIMARY KEY, key TEXT UNIQUE, body TEXT, state TEXT,
                        receipt TEXT, result TEXT)""",
+                """CREATE TABLE IF NOT EXISTS reservation_rebinds (
+                       id TEXT, version INTEGER, previous TEXT, replacement TEXT,
+                       PRIMARY KEY (id, version))""",
             ):
                 db.execute(sql)
             identity = _encode(project)
@@ -205,7 +210,8 @@ class Reconciler:
             row = db.execute("SELECT body FROM operations WHERE key = ?", (key,)).fetchone()
             if row:
                 existing = _reservation(row[0])
-                proposed = Reservation(existing.id, operation, event, approval, target, expected_source)
+                proposed = replace(existing, event=event, approval=approval, target=target,
+                                   expected_source=expected_source)
                 if existing != proposed:
                     raise ValueError("conflicting reservation evidence")
                 return existing
@@ -219,6 +225,34 @@ class Reconciler:
             )
             return reservation
 
+    def rebind(
+        self, reservation: Reservation, target: SessionIdentity,
+        check: Callable[[Reservation], Eligibility | None],
+    ) -> Reservation | None:
+        """Replace an unsent target after verified discovery, with an audit trail."""
+        if (target.project != self.project or target.role != reservation.target.role
+                or not target.session.strip()
+                or (reservation.target.terminal and not target.terminal.strip())
+                or target == reservation.target):
+            return None
+        with self._transaction() as db:
+            row = db.execute(
+                "SELECT body FROM operations WHERE id = ? AND state = 'reserved'",
+                (reservation.id,),
+            ).fetchone()
+            if row is None or _reservation(row[0]) != reservation:
+                return None
+            updated = replace(reservation, target=target,
+                              binding_version=reservation.binding_version + 1)
+            expected = Eligibility(target, reservation.approval, reservation.expected_source)
+            if check(updated) != expected:
+                return None
+            body = _encode(updated)
+            db.execute("INSERT INTO reservation_rebinds VALUES (?, ?, ?, ?)",
+                       (updated.id, updated.binding_version, row[0], body))
+            db.execute("UPDATE operations SET body = ? WHERE id = ?", (body, updated.id))
+            return updated
+
     def active(self) -> list[tuple[Reservation, State]]:
         with self._transaction() as db:
             rows = db.execute(
@@ -229,10 +263,14 @@ class Reconciler:
     def hold_uncertain(self, reservation: Reservation) -> bool:
         """Mark a possibly delivered operation for readback only."""
         with self._transaction() as db:
-            return bool(db.execute(
-                "UPDATE operations SET state = 'held' WHERE body = ? AND state = 'sending'",
-                (_encode(reservation),),
-            ).rowcount)
+            row = db.execute(
+                "SELECT body FROM operations WHERE id = ? AND state = 'sending'",
+                (reservation.id,),
+            ).fetchone()
+            if row is None or _reservation(row[0]) != reservation:
+                return False
+            db.execute("UPDATE operations SET state = 'held' WHERE id = ?", (reservation.id,))
+            return True
 
     def deliver(
         self,
@@ -243,15 +281,23 @@ class Reconciler:
         """Claim a single send after a fresh gate check. Exceptions leave a hold."""
         with self._transaction() as db:
             row = db.execute(
-                "SELECT state FROM operations WHERE body = ?", (_encode(reservation),)
+                "SELECT body FROM operations WHERE id = ? AND state = 'reserved'",
+                (reservation.id,),
             ).fetchone()
-            if row != ("reserved",):
+            if row is None or _reservation(row[0]) != reservation:
                 return False
             operation = reservation.operation
             current = db.execute(
                 "SELECT revision FROM revisions WHERE item = ?", (operation.issue.item,)
             ).fetchone()
             if current != (operation.revision,):
+                return False
+            if db.execute(
+                """SELECT 1 FROM operations
+                   WHERE state IN ('sending', 'held', 'received')
+                   AND json_extract(key, '$.issue.item') = ? LIMIT 1""",
+                (operation.issue.item,),
+            ).fetchone():
                 return False
             expected = Eligibility(reservation.target, reservation.approval, reservation.expected_source)
             if check(reservation) != expected:

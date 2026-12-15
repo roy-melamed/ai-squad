@@ -48,6 +48,8 @@ def run_adapter(board, key, command, timeout):
     packet = board.claim(key)
     if packet is None:
         return None
+    if board.verified_prd() != packet["prd_sha256"]:
+        raise ValueError("PRD changed before adapter launch. Reconcile the claim")
     # A crash after claim never causes automatic resubmission.
     try:
         proc = subprocess.run(command, input=json.dumps(packet), text=True, encoding="utf8",
@@ -116,7 +118,7 @@ def parser():
     observe.add_argument("outcome", choices=("ok", "blocked", "refused"))
     decision = commands.add_parser("decide", help="record a human decision")
     decision.add_argument("key")
-    decision.add_argument("action", choices=("approve", "revise", "resume", "drop"))
+    decision.add_argument("action", choices=("approve", "revise", "resume", "replan", "drop"))
     decision.add_argument("reason")
     decision.add_argument("--revision")
     return root

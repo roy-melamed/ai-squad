@@ -181,7 +181,9 @@ def advance(root, board, packet, config):
     sha = packet["revision"]
     try:
         signature = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
-        if state_file.exists():
+        decisions = [ev["detail"]["action"] for ev in packet["history"] if ev["kind"] == "decision"]
+        restart = phase == "plan" and decisions[-1:] == ["replan"]
+        if state_file.exists() and not restart:
             state = json.loads(state_file.read_text(encoding="utf8"))
         elif phase == "plan":
             state = dict(base=project.rev(root, "HEAD"), candidate=None, summaries={},

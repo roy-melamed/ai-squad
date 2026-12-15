@@ -1,6 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
+import json
+from threading import Barrier, Event
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -23,7 +25,7 @@ class ReconcileTests(unittest.TestCase):
         self.path = Path(directory.name) / "state.db"
         self.project = ProjectIdentity("site", "project", "repo", "/repo")
         self.issue = IssueIdentity(self.project, "item")
-        self.target = SessionIdentity(self.project, "worker", "session")
+        self.target = SessionIdentity(self.project, "worker", "session", "original-terminal")
         self.change = Change("event", self.issue, "r1", "issue", "{}")
         self.operation = Operation(self.issue, "assign", "r1")
         self.store = Reconciler(self.path, self.project)
@@ -86,6 +88,92 @@ class ReconcileTests(unittest.TestCase):
         self.assertEqual(self.store.active(), [(reservation, "sending")])
         self.assertTrue(self.store.hold_uncertain(reservation))
         self.assertFalse(scan(None))
+
+    def test_other_operations_wait_for_sending_held_and_received_issue(self):
+        first = self.reserve()
+        second = self.reserve(replace(self.operation, action="advance"))
+        started, release = Event(), Event()
+
+        def send(_):
+            started.set()
+            if not release.wait(5):
+                raise TimeoutError("test sender was not released")
+
+        other = Reconciler(self.path, self.project)
+        with ThreadPoolExecutor() as pool:
+            sending = pool.submit(self.store.deliver, first, self.check, send)
+            try:
+                self.assertTrue(started.wait(5))
+                self.assertFalse(other.deliver(second, self.check, self.fail))
+            finally:
+                release.set()
+            self.assertTrue(sending.result())
+
+        self.assertTrue(self.store.hold_uncertain(first))
+        self.assertFalse(other.deliver(second, self.check, self.fail))
+        receipt = Confirmation(first.id, first.target, "turn", "receipt")
+        self.assertTrue(self.store.confirm_receipt(receipt, lambda *_: True))
+        self.assertFalse(other.deliver(second, self.check, self.fail))
+        self.assertTrue(self.store.confirm_completion(receipt, lambda *_: True))
+        self.assertTrue(other.deliver(second, self.check, lambda _: None))
+
+    def test_rebind_records_evidence_and_fences_stale_callers(self):
+        original = self.reserve()
+        target = replace(self.target, session="fresh", terminal="terminal")
+
+        def verify(job):
+            return Eligibility(job.target, job.approval, job.expected_source)
+
+        for invalid in (replace(target, role="other"), replace(target, session=""),
+                        replace(target, terminal=""),
+                        replace(target, project=replace(self.project, project="foreign"))):
+            self.assertIsNone(self.store.rebind(original, invalid, verify))
+        self.assertIsNone(self.store.rebind(original, target, lambda _: None))
+        self.assertIsNone(self.store.rebind(
+            original, target, lambda _: Eligibility(target, "changed approval"),
+        ))
+        updated = self.store.rebind(original, target, verify)
+        self.assertEqual(updated, replace(original, target=target, binding_version=1))
+        store = Reconciler(self.path, self.project)
+        self.assertEqual(store.active(), [(updated, "reserved")])
+        with store._transaction() as db:
+            [(before, after)] = db.execute(
+                "SELECT previous, replacement FROM reservation_rebinds WHERE id = ?", (original.id,),
+            ).fetchall()
+        self.assertEqual(json.loads(before)["target"]["session"], self.target.session)
+        self.assertEqual(json.loads(after)["target"]["terminal"], target.terminal)
+        returned = store.rebind(updated, original.target, verify)
+        self.assertIsNotNone(returned)
+        self.assertFalse(store.deliver(original, verify, self.fail))
+        self.assertFalse(store.deliver(updated, verify, self.fail))
+        self.assertTrue(store.deliver(returned, verify, lambda _: None))
+        self.assertIsNone(store.rebind(returned, target, verify))
+        self.assertTrue(store.hold_uncertain(returned))
+        self.assertIsNone(store.rebind(returned, target, verify))
+
+    def test_concurrent_send_and_rebind_have_one_winner(self):
+        original = self.reserve()
+        other = Reconciler(self.path, self.project)
+        target = replace(self.target, session="fresh")
+        barrier = Barrier(2, timeout=5)
+        sends = []
+
+        def send():
+            barrier.wait()
+            return self.store.deliver(original, self.check, sends.append)
+
+        def rebind():
+            barrier.wait()
+            return other.rebind(original, target, lambda _: Eligibility(target, "digest"))
+
+        with ThreadPoolExecutor() as pool:
+            sending, rebinding = pool.submit(send), pool.submit(rebind)
+            sent, rebound = sending.result(), rebinding.result()
+        self.assertEqual(int(sent) + int(rebound is not None), 1)
+        self.assertEqual(sends, [original] if sent else [])
+        if rebound is not None:
+            self.assertTrue(other.deliver(rebound, lambda _: Eligibility(target, "digest"), sends.append))
+            self.assertEqual(sends, [rebound])
 
     def test_gates_stale_session_and_superseded_revision(self):
         reservation = self.reserve()
