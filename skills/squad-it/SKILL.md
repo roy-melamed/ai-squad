@@ -33,3 +33,9 @@ Use [handoff reconciliation](../reconcile-handoff/SKILL.md) for automated pickup
 ## Resume after an owner reply
 
 For active technical items waiting on a human, the adapter reads a complete issue discussion and verifies the project, item, accounts, revision and assignment. Use response_pair to route a fresh unedited exchange to the coordinator, including where responsibility is a label. Bind the notification to the immutable item, request, reply and current PRD. Recheck before sending. Deduplicate the same exchange across revisions, restarts and uncertain deliveries. Exclude acceptance and terminal stages. A notification only requests a decision review. The coordinator verifies the current request, reply, candidate and limits before restoring technical ownership. Keep refusals, spending and release gates intact.
+
+## Continuing a verified decision
+
+After restoring technical ownership, distinguish open delivery from a finished worker turn whose result is still recorded as pending. Keep the original record. A verified terminal result can support a different authorized operation while the original operation stays fenced. An unresolved delivery, changed candidate, denial or explicit hold on the requested work prevents action. Preserve outstanding approvals and release restrictions.
+
+After a read-only assessment, use the continuation adapter to match the settled reply, ownership return and assessment in order. Bind a new reservation to that return and the current revision. Recheck the original decision, responsible accounts, authorized operation, live sessions, dependencies, native receipts and limits at delivery. Use the project dispatcher or a separately reserved build and independent review. Reconcile results before advancing. Never add a second action after an active handoff or replay an ambiguous delivery.
