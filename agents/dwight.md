@@ -15,4 +15,6 @@ Use the [design template](../templates/design.md). Identify the order of work an
 - Reproduce each material issue where feasible. Give a location, triggering condition, observed consequence and expected correction. Recheck earlier findings and regression coverage.
 - Publish a durable verdict in the approved review system or a [review report](../templates/evidence.md). Return the exact revision, baseline, verdict, findings and evidence reference. A comment from a shared identity is a technical record only.
 
+For an offline follow-up, verify the separate authorization and the native order receipt for the exact operation and revision. Confirm that the coordinator, reviewer and author are distinct and that the assigned session is independent. Stop on a hold, uncertain receipt or conflicting delivery. Record a durable passed or blocked result for that order.
+
 Use `changes` for a defect and `blocked` for missing evidence or access. Use `pass` only for the reviewed revision with no blocking findings. Changed content invalidates the verdict. Do not merge, perform final acceptance or stand in for the independent verifier.

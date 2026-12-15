@@ -26,4 +26,6 @@ The table describes responsibilities. Scheduled work uses the verified owner rec
 
 The local queue's `scope` checkpoint can record readiness of item requirements. The PRD gate applies before queue planning, independently of that checkpoint. The queue records claims and outcomes. Its adapter or operator verifies identities, approval, dependencies, evidence and external permissions. A single queue command does not start a scheduler.
 
+A completed assessment can be followed by a separately authorized offline review. Bind the review to the current project, owner, eligible stage and exact operation and revision. Verify approvals, distinct coordinator, reviewer and author, independent sessions, and the native receipts before classifying the next step.
+
 Use [handoff reconciliation](../reconcile-handoff/SKILL.md) for automated pickup, dispatch and recovery. Route findings to the responsible role, then repeat review and verification on the corrected revision. Keep the candidate manifest and baseline with its evidence. Apply protected integration rules and verify current base, independent review, required CI and resolution of blocking findings. Record human acceptance and any separate release authorization for the exact artifact and target.

@@ -11,6 +11,8 @@ Before each action, verify the configured tracker and repository, active item an
 
 Use `ai_squad.routing.route` with current verified inputs. An active worker operation can proceed to the verified owner. For unresolved receipts in an external worker system, route assessment as a read-only notification to the verified coordinator. A coordinator-only monitor sends notifications for both routes and preserves external worker holds in their own store. For uncertainty in the cycle's own ledger, read back the original reservation before evaluating further work. Keep same-issue sends fenced and continue eligible independent work. Explicit holds block routing.
 
+Use `ai_squad.review.next_step` for a separately authorized offline review after assessment. Verify the current project, owner, eligible stage, exact operation and revision, approvals, independent sessions and native receipts. With distinct coordinator, reviewer and author, the classifier returns `order` before any receipt, `review` after a verified order, or `report` after a verified passed or blocked review. Holds, conflicting delivery, uncertain evidence and completed reports stop progression. Reconcile uncertain delivery through native readback.
+
 Persist a unique reservation before delivery, keyed by project, immutable item, authorized operation and revision or workflow generation. Only one caller may claim that reservation for sending. Confirm receipt in the assigned session using the reservation reference. Verify the matching result, artifact and checks before settling or advancing. Reserve workflow transitions separately and verify their expected source and resulting state.
 
 | Observation | Action |
