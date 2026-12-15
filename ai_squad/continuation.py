@@ -7,7 +7,7 @@ import sqlite3
 from typing import Callable
 
 from .cycle import Readback
-from .reconcile import Reconciler, Reservation, _reservation
+from .reconcile import Reconciler, Reservation, SessionIdentity, _reservation
 
 
 @dataclass(frozen=True)
@@ -95,3 +95,28 @@ def next_leg(results: tuple[str, ...]) -> str | None:
         ("build", "built", "blocked"): "report",
         ("build", "blocked"): "report",
     }.get(results)
+
+
+def independent(team: tuple[SessionIdentity | None, ...], coordinator: SessionIdentity) -> bool:
+    """Check the live bindings, including terminal and native worker identities."""
+    return (len(team) == 3 and team[0] == coordinator
+            and all(t is not None and t.project == coordinator.project and t.role.strip()
+                    and t.session.strip() and t.terminal.strip() for t in team)
+            and all(len({getattr(t, k) for t in team}) == 3
+                    for k in ("session", "terminal", "role")))
+
+
+@dataclass(frozen=True)
+class Authority:
+    """A decision permits one specific operation under its adapter's limits."""
+    operation: str
+    candidate: str
+    baseline: str
+    limits: str
+
+    def permits(self, allowed: dict[str, str], current: tuple[str, str]) -> bool:
+        return (all(isinstance(v, str) and v and v.isascii()
+                    and all(c.isalnum() or c in "-_" for c in v)
+                    for v in asdict(self).values())
+                and allowed.get(self.operation) == self.limits
+                and current == (self.candidate, self.baseline))

@@ -63,3 +63,24 @@ class TestReturn(unittest.TestCase):
         self.assertEqual(next_leg(("review","blocked")),"report")
         for state in [("stop",),("built",),("build","built","passed","done")]:
             self.assertIsNone(next_leg(state))
+
+    def test_independent_roles_are_not_aliases(self):
+        from ai_squad.continuation import independent
+        from dataclasses import replace
+        c = replace(self.who,terminal="one")
+        b = SessionIdentity(self.p,"builder","second","two")
+        r = SessionIdentity(self.p,"reviewer","third","three")
+        self.assertTrue(independent((c,b,r),c))
+        for bad in (replace(r,session=b.session),replace(r,terminal=c.terminal),
+                    replace(r,terminal=""),replace(r,role=b.role)):
+            self.assertFalse(independent((c,b,bad),c))
+
+    def test_authority_is_exact(self):
+        from ai_squad.continuation import Authority
+        a = Authority("check","revision","base","offline")
+        rules = {"check":"offline"}
+        self.assertTrue(a.permits(rules,("revision","base")))
+        self.assertFalse(a.permits(rules,("changed","base")))
+        self.assertFalse(a.permits(rules,("revision","changed")))
+        self.assertFalse(a.permits({"check":"live"},("revision","base")))
+        self.assertFalse(a.permits({"run":"offline"},("revision","base")))

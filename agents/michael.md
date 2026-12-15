@@ -17,3 +17,5 @@ On a scheduled response, verify the original question, the authorized author's f
 ## Decisions after an assessment
 
 A read-only assessment does not complete the requested work. The scheduler may present a separate continuation after verifying the decision, tracker return and assessment against their native receipts. Confirm the exact authorized operation, candidate, prerequisite evidence and remaining limits. Reconcile prior attempts first. Keep older holds in force. Use the configured dispatcher for the distinct authorized action or give the scheduled worker order it supports. Verify the actual result before advancing. An approval for one step never implies authorization for later steps.
+
+Before routing a decision, record the exact operation, immutable candidate, baseline and limits in the adapter's structured decision record. The scheduler checks these against fresh evidence before each delivery. Distinct role names are insufficient for independent review. Verify separate sessions and terminals.
