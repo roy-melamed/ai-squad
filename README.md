@@ -2,7 +2,7 @@
 
 **Choose your models, give the squad a task and review a real Git branch.**
 
-Start with a brief. A planner turns it into acceptance checks, a developer implements the approved scope, and separate reviewers and testers check the result. You decide what to build and whether the evidence is good enough to accept it.
+Start with a complete PRD approved by the project owner. A planner derives acceptance checks, a developer implements the approved work, and separate reviewers and testers check the result. You decide what to build and whether the evidence is good enough to accept it.
 
 The built-in runner calls a chat model for each phase and saves the results locally. A Python coordinator owns the queue. Each role gets a fresh request with its own instructions. Use one model or choose different models for different phases on the same endpoint. No integration code is required.
 
@@ -21,11 +21,13 @@ python -m ai_squad --root ../my-project setup
 Replace `../my-project` with the root of your own Git repository. Use a project you trust with at least one commit. The wizard asks for your model, editable files, read-only context and verification method. Model calls can cost money. Review the [data and permissions](docs/live.md#what-leaves-your-machine) before using a hosted endpoint.
 
 ```sh
+# Write the complete requirements in ../my-project/PRD.md first.
+python -m ai_squad --root ../my-project approve-prd
 python -m ai_squad --root ../my-project add TASK-1 "Fix the incorrect subtotal when quantity is zero"
 python -m ai_squad --root ../my-project start --item TASK-1
 ```
 
-Read the proposed scope and acceptance examples. If they match your request, record the decision and continue.
+At `approve-prd`, read the full root `PRD.md` and SHA-256 printed by the CLI, then type `I approve the PRD` to approve that revision. Approval is required before the first `claim`, `run` or `start`. After planning, read the acceptance examples. The item’s `scope` checkpoint records readiness for design.
 
 ```sh
 python -m ai_squad --root ../my-project decide TASK-1 approve "The proposed examples cover the intended change"
@@ -63,11 +65,11 @@ The names come from the original team. Choose your own display names and routing
 1. Copy [agents](agents/), [skills](skills/) and [templates](templates/) together into your project. Keep their relative layout so the links still work.
 2. Fill in [project.json](templates/project.json) and adapt the [working agreement](templates/AGENTS.md) to your project. Keep any existing project instructions intact.
 3. Give the coordinator the working agreement, project context, Michael’s profile and the squad skill. Give each worker its profile, the agreement, relevant project context and a single assignment. Use your runner’s instruction field or load the files as context.
-4. Start from an existing brief or ask the product manager to run discovery. Keep a shared record of assignments and evidence. Check the scope yourself before design and the tested revision before acceptance.
+4. Prepare a complete [PRD](templates/PRD.md) from the brief or discovery. Present it in full with a direct link to the exact revision and record the owner’s explicit approval before assigning work. Keep a shared record of assignments and evidence.
 
 A first message for the coordinator might be
 
-> We want people to export one selected row as a CSV file. Start with the smallest useful version. Give the planner the brief and bring me the acceptance examples and exclusions before implementation.
+> We want people to export one selected row as a CSV file. Start with the smallest useful version. Bring me the complete PRD for approval before assigning planning.
 
 ### Option 2 · Simulate the workflow without a model
 
@@ -76,12 +78,14 @@ Use Python 3.10 or newer. Run these commands from the clone. On systems that use
 ```sh
 python -m ai_squad demo
 python -m ai_squad --root sandbox init --kit .
+printf '%s\n' '# CSV export' 'Export one selected row with headers in displayed column order.' > sandbox/PRD.md
+python -m ai_squad --root sandbox approve-prd
 python -m ai_squad --root sandbox add CSV-1 "Export the selected row as CSV"
 python -m ai_squad --root sandbox run -- python examples/worker.py
 python -m ai_squad --root sandbox status
 ```
 
-The demo uses a temporary board. It shows a repeated refusal recorded once while another item proceeds. The sandbox example uses a simulated worker with fictional evidence. The first item now waits at `scope`. A second `run` prints `null` until the owner decides.
+The demo uses a temporary board. It seeds a simulated PRD approval and shows a repeated refusal recorded once while another item proceeds. For the sandbox, read the printed PRD and digest and type `I approve the PRD`. The sandbox example uses a simulated worker with fictional evidence. The first item now waits at `scope`. A second `run` prints `null` until the owner decides.
 
 ```sh
 python -m ai_squad --root sandbox decide CSV-1 approve "One selected row, including column names"
@@ -89,7 +93,7 @@ python -m ai_squad --root sandbox run -- python examples/worker.py
 python -m ai_squad --root sandbox history CSV-1
 ```
 
-For your own project, replace `sandbox` with its directory. From the clone, run the following once, then customize the files under `.squad/` before claiming real work.
+For each new project, initialize its own root once, then customize its `.squad/` files, prepare its root PRD and run `approve-prd`.
 
 ```sh
 python -m ai_squad --root ../my-project init --kit .
@@ -103,7 +107,7 @@ python -m ai_squad --root ../my-project init --kit .
 | [templates/integrations.json](templates/integrations.json) | Optional mapping worksheet for your own runner, tracker and review system. The queue does not activate integrations. |
 | [agents/](agents/) and [skills/](skills/) | Edit local profiles and procedures. Skills and coordinator instructions are loaded by you or your runner. |
 
-The initializer refuses to overwrite an existing board. Plain `init` still creates the lightweight configuration. To adopt the kit on an existing board, initialize a separate scratch folder and compare the files first. Keep the existing database and any active claims intact.
+The initializer refuses to overwrite an existing board. Plain `init` still creates the lightweight configuration. To adopt the kit on an existing board, initialize a separate scratch folder and compare the files first. Follow the [migration and project isolation guide](docs/adapters.md#add-projects-and-migrate-existing-boards) to preserve the database and reconcile active claims.
 
 Each kit-backed worker packet includes the working agreement, the assigned Markdown profile, project context and phase instruction in `instruction`. The other profiles and integration settings stay local. Keep credentials and private data out of the packets and configuration. The [adapter guide](docs/adapters.md) covers custom runners if you prefer your own integration. Use a separate board for simulated work.
 
@@ -111,7 +115,8 @@ Each kit-backed worker packet includes the working agreement, the assigned Markd
 
 ```mermaid
 flowchart LR
-  P[Plan] --> S{Owner approves scope}
+  PRD{Owner approves exact PRD} --> P[Plan]
+  P --> S{Owner confirms item readiness}
   S -->|Yes| D[Design]
   S -->|Revise| P
   D --> B[Build]
@@ -126,11 +131,13 @@ flowchart LR
   class S,A owner
 ```
 
-Discovery happens before planning. The coordinator manages handoffs across all five worker phases. The owner controls the two decision points. Use the [brief](templates/brief.md), [requirements](templates/requirements.md), [design](templates/design.md) and [evidence report](templates/evidence.md) as starting points.
+Discovery happens before planning. The coordinator manages handoffs across all five worker phases. The owner approves the PRD, confirms item readiness and accepts the tested revision. Use the [brief](templates/brief.md), [requirements](templates/requirements.md), [design](templates/design.md) and [evidence report](templates/evidence.md) as starting points.
 
 The queue claims a job atomically. A missing reply leaves the job reserved for investigation. A refusal holds the affected item. Another call can pick an independent item. Your runner must verify dependencies and identities, supply the actual work environment and check evidence. The CLI uses Git commit IDs for revisions. The Markdown workflow can use any immutable artifact identifier.
 
-Each `run` executes one adapter step. The built-in `start` loop processes eligible items until it reaches a gate or its step budget. Add `--watch 15` to poll while the process is running. Keep human decisions and release permissions outside worker access.
+Project schedulers can use [the shared routing policy](docs/reconciliation.md#route-verified-work) to classify work from the verified owner, configured stages and current gates. Routing applies across configured active technical stages. A verified coordinator can receive read-only notifications about external worker receipts. The delivery cycle recovers its own uncertain reservations through native readback.
+
+Each `run` executes one adapter step. The built-in `start` loop processes eligible items until it reaches a gate or its step budget. Add `--watch 15` to poll while the process is running. Keep human decisions and release permissions outside worker access. For project-scoped scheduling and delivery reconciliation, see [reconciliation](docs/reconciliation.md).
 
 ## Where it came from
 

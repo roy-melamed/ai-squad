@@ -1,6 +1,6 @@
 # Design
 
-**Item, approved requirements and baseline**
+**Item, approved PRD revision, requirements and baseline**
 
 ## Approach
 
@@ -14,4 +14,4 @@ Describe the existing behavior, affected components, interfaces, data flow and f
 
 ## Verification and recovery
 
-Map checks to requirement IDs. Include compatibility, quality limits, migration and rollback where relevant. Flag any change that needs a new scope decision.
+Map checks to requirement IDs. Include compatibility, quality limits, migration and rollback where relevant. Flag any change that needs a revised PRD and fresh approval.

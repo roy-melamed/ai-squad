@@ -18,14 +18,17 @@ The coordinator and optional product manager work outside the five queue phases.
 
 ```sh
 ai-squad init
+printf '%s\n' '# CSV export' 'Export one selected row with a header.' > PRD.md
+ai-squad approve-prd
 ai-squad add APP-7 "Add a CSV export with a header row"
 ai-squad claim APP-7
 ```
 
-`claim` returns a packet like this one. Copy the returned job ID for the next step.
+The owner reads the full root `PRD.md` and SHA-256 printed by `approve-prd`, then types `I approve the PRD`. This applies after `init` or `setup` and before the first `claim`, `run` or `start`. `claim` returns a packet like this one. Copy the returned job ID for the next step.
 
 ```json
 {
+  "prd_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
   "job": "5631290cb35447fdada004afaaf70d0b",
   "item": "APP-7",
   "phase": "plan",
@@ -38,7 +41,7 @@ ai-squad claim APP-7
 }
 ```
 
-Give that packet to your planner. Once the artifact actually exists, record the result and let the owner read it.
+Give that packet to your planner. Once the artifact actually exists, record the result and let the owner confirm item readiness at `scope`. PRD approval is a separate project gate.
 
 ```sh
 ai-squad report 5631290cb35447fdada004afaaf70d0b pass specs/export.md
@@ -46,7 +49,7 @@ ai-squad history APP-7
 ai-squad decide APP-7 approve "Header and one selected row"
 ```
 
-The command line is for the trusted operator. Run workers with separate access to their own checkout and no write access to the board or owner commands. Treat brief text and evidence as untrusted input. Keep secrets and customer data out of packets, since the queue stores them and forwards the history.
+The CLI trusts the local operator and binds approval to the resolved project root and digest in SQLite. It does not authenticate the human who types the response. Run workers with separate access to their own checkout and no write access to the board or owner commands. Treat brief text and evidence as untrusted input. Keep secrets and customer data out of packets, since the queue stores them and forwards the history.
 
 ## Automate a single step
 
@@ -56,7 +59,7 @@ Use `run` instead of `claim` plus `report`. It claims a job, calls the supplied 
 ai-squad run --item APP-7 --timeout 180 -- python /path/to/your_adapter.py
 ```
 
-[The example](../examples/worker.py) demonstrates the wire contract. A real adapter should route by `role` to the assigned session, supply the project context and role instructions, verify the durable artifact, and emit exactly one JSON object on stdout. Only send a pass after the actual checks have completed.
+[The example](../examples/worker.py) demonstrates the wire contract. A real adapter should verify the configured project, repository, role and live session before routing, supply the project context and role instructions, verify the durable artifact, and emit exactly one JSON object on stdout. Only send a pass after the actual checks have completed.
 
 ```json
 {"job":"5631290cb35447fdada004afaaf70d0b","outcome":"pass","evidence":"specs/export.md"}
@@ -77,6 +80,15 @@ ai-squad observe JOB_ID SESSION_ID TURN_ID refused
 ```
 
 Normalize the provider's structured terminal result to `ok`, `blocked` or `refused`. Never infer a refusal from text that merely mentions one. Duplicate events are idempotent. Conflicting events fail. An observation for a superseded step is logged without changing newer work. This is an event receiver. Install the callback in your runner if you want automatic observation.
+
+## Add projects and migrate existing boards
+
+- Use a separate project root, board, worker bindings and tracker and repository mappings for each project. Initialize and approve each project independently. Project settings, credentials and session identities belong in private local configuration. Role aliases may repeat across projects.
+- To swap adapters, stop the current consumer, reconcile its claims and receipts, then verify the replacement against the same project and test the packet contract before enabling one consumer. With `run`, pass the replacement command explicitly. With the built-in runner, use `setup` to change provider or model settings for the same root and board.
+- To upgrade, stop dispatch and back up the existing SQLite board with its history, holds and decisions. Keep the board at its existing root. Prepare its root PRD and approve it with the current CLI. Re-run approval after edits or a move to a different root. Keep pre-upgrade evidence for reconciliation.
+- Inspect old in-flight claims and confirm their worker and delivery state before taking action. Claims with no `prd_sha256` or a different digest cannot report `pass` or `changes` under the current approval. Once the worker has stopped and any effects are reconciled, record `ai-squad report JOB_ID blocked "Predates current PRD approval"`. After reconciling the old effects and resolving any dependency, use `ai-squad decide ITEM replan "Reconciled old work against the approved PRD"` to restart planning with the same history. This leaves the prior branch intact. A refusal cannot be replanned. Keep uncertain delivery held pending readback.
+
+See [reconciliation](reconciliation.md) for independent scheduling and durable delivery across tracker and worker adapters.
 
 ## Recovery and boundaries
 

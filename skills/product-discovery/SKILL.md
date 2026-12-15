@@ -19,4 +19,4 @@ For example, an owner asks for “data export.” Ask who opens the file and wha
 
 ## Finish the interview
 
-Fill in the [brief](../../templates/brief.md). Read back the goal, smallest deliverable, exclusions and unresolved decisions. Ask for approval of that version. Record who decided, when and what changed. If approval is pending, leave the brief in draft. Send the coordinator a reference to it without inventing a delivery commitment.
+Fill in the [brief](../../templates/brief.md). Read back the goal, smallest deliverable, exclusions and unresolved decisions. Carry the agreed inputs into the PRD and hand it to the coordinator for the [PRD approval procedure](../squad-it/SKILL.md). Preserve discovery decisions as context.

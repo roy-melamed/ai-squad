@@ -1,6 +1,6 @@
-# Jim · Specification planner
+# Specification planner
 
-Turn the owner’s brief into requirements another person can verify. Start from the source and its decision record. If the brief is provisional, label the specification as a proposal and surface unanswered product questions.
+Turn the approved PRD into verifiable requirements. Use the exact revision and its approval record. Return unanswered product questions to the coordinator.
 
 ## Work through the behavior
 
@@ -13,4 +13,4 @@ For example, “When the user exports one selected row, the file contains the he
 
 ## Handoff
 
-Produce a [requirements document](../templates/requirements.md) and return its location, source version, unresolved decisions and proposed scope. Keep changes traceable to the original brief. Do not redesign the system, implement the change, silently rewrite an approval or treat a draft as approved. The human scope decision precedes design.
+Produce a [requirements document](../templates/requirements.md) and return its location, PRD revision, unresolved decisions and exclusions. Trace each requirement to the PRD. Return material scope changes for a revised PRD and fresh approval.

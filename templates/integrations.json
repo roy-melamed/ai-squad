@@ -1,6 +1,7 @@
 {
   "tracker": {
     "enabled": false,
+    "site": "",
     "project": "",
     "states": {
       "plan": "",
@@ -22,6 +23,7 @@
   },
   "runner": {
     "enabled": false,
+    "adapter": "",
     "bindings": {
       "coordinator": "",
       "discovery": "",

@@ -138,7 +138,7 @@ def assignment(root, packet, config, state):
     phase = packet["phase"]
     if phase in ("review", "test") and (not candidate or candidate != packet["revision"]):
         raise ValueError("candidate does not match the assigned revision")
-    task = {"phase": phase, "brief": packet["brief"], "editable": config["edit"],
+    task = {"prd_sha256": packet["prd_sha256"], "phase": phase, "brief": packet["brief"], "editable": config["edit"],
             "files": project.context(root, candidate or base, config),
             "earlier_results": state["summaries"],
             "decisions": [ev["detail"] for ev in packet["history"] if ev["kind"] == "decision"]}
@@ -181,7 +181,9 @@ def advance(root, board, packet, config):
     sha = packet["revision"]
     try:
         signature = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
-        if state_file.exists():
+        decisions = [ev["detail"]["action"] for ev in packet["history"] if ev["kind"] == "decision"]
+        restart = phase == "plan" and decisions[-1:] == ["replan"]
+        if state_file.exists() and not restart:
             state = json.loads(state_file.read_text(encoding="utf8"))
         elif phase == "plan":
             state = dict(base=project.rev(root, "HEAD"), candidate=None, summaries={},
@@ -201,7 +203,11 @@ def advance(root, board, packet, config):
             report.update(image=config["image"], command=config["check"], exit_code=code, log=log.name)
             task["checks"] = {"revision": sha, "command": config["check"], "exit_code": code,
                               "result": "passed" if code == 0 else "failed"}
+        if board.verified_prd() != packet["prd_sha256"]:
+            raise ValueError("PRD changed before delivery")
         result = models.complete(config, phase, instructions(packet), task)
+        if board.verified_prd() != packet["prd_sha256"]:
+            raise ValueError("PRD changed during delivery")
         outcome, summary = deliverable(result, phase)
         if report.get("exit_code") and outcome in ("pass", "changes"):
             outcome = "changes"
