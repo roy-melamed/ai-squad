@@ -119,3 +119,24 @@ resending. A settled notification can describe a blocked result. It cannot
 approve a change, move a ticket, authorize spending or grant release rights.
 Check the report's errors and waiting IDs on every scan. Keep existing action
 receipts authoritative at cutover and reconcile them again before rollback.
+
+## Route verified work
+
+Configure the active stage names, human-only stage names and agent roles
+per project. Read the current owner from the work record. Call
+`ai_squad.routing.route` with these values and the current verification,
+dependency, hold, unresolved receipt and busy flags.
+
+Both routes require a configured active technical stage. In the `cycle`
+eligibility callback, use an `active` result to offer an `Eligibility`
+binding for the verified owner. The callback runs again at delivery time,
+so use fresh evidence for the owner, stage and flags.
+
+For `assessment`, offer a binding for the verified coordinator only on
+a separate read-only assessment change. Give that change a stable event
+identity and a distinct operation kind for the same issue and revision.
+Return no binding for the unresolved worker change. The normal reservation
+and native readback protocol confirms the coordinator's receipt and result.
+Settling the assessment leaves the worker change pending until current
+evidence resolves the prior receipts and the normal gates pass. Explicit
+holds and human-only stages block both routes.

@@ -22,6 +22,8 @@ Prepare the complete `PRD.md` with the owner and present it in full with a direc
 | Test | [Verifier](../../agents/pam.md) | Independent results on the reviewed candidate |
 | Accept | Human owner | Decision on the exact tested candidate |
 
+The table describes responsibilities. Scheduled work uses the verified owner recorded on the item and the project's configured active stages, roles and human-only stages. Apply the shared routing policy before offering the item to the delivery cycle.
+
 The local queue's `scope` checkpoint can record readiness of item requirements. The PRD gate applies before queue planning, independently of that checkpoint. The queue records claims and outcomes. Its adapter or operator verifies identities, approval, dependencies, evidence and external permissions. A single queue command does not start a scheduler.
 
 Use [handoff reconciliation](../reconcile-handoff/SKILL.md) for automated pickup, dispatch and recovery. Route findings to the responsible role, then repeat review and verification on the corrected revision. Keep the candidate manifest and baseline with its evidence. Apply protected integration rules and verify current base, independent review, required CI and resolution of blocking findings. Record human acceptance and any separate release authorization for the exact artifact and target.

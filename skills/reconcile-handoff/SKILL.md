@@ -9,6 +9,8 @@ An independent scheduler checks eligible tracker changes, human decisions and wo
 
 Before each action, verify the configured tracker and repository, active item and phase, applicable approval, dependencies, holds and limits. For decisions, verify the original human author and bind the response to the outstanding request, candidate and authorized operation. Preserve denials. Confirm the current role and live project-owned session before sending. Repair stale bindings only through verified discovery or restoration that preserves edits and history. Hold foreign, ambiguous, busy or blocked targets for reconciliation.
 
+Use `ai_squad.routing.route` with current verified inputs. An active result can proceed to the verified owner. An assessment result can proceed as a separate read-only operation to the verified coordinator across configured active technical stages. Leave the unresolved worker operation pending. Explicit holds block routing. Apply the same rule across items and projects.
+
 Persist a unique reservation before delivery, keyed by project, immutable item, authorized operation and revision or workflow generation. Only one caller may claim that reservation for sending. Confirm receipt in the assigned session using the reservation reference. Verify the matching result, artifact and checks before settling or advancing. Reserve workflow transitions separately and verify their expected source and resulting state.
 
 | Observation | Action |

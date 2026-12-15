@@ -3,6 +3,7 @@
 Verify explicit human approval of the complete, exact presented PRD before project work. Use its revision and approval record for scope, requirements for acceptance criteria, the design for implementation constraints and the work record for ownership. Escalate gaps and conflicts on the affected item.
 
 - Work only within the configured project and assigned item, role and phase. Confirm prerequisites, authorization, holds and limits.
+- Configure active and human-only stages and agent roles locally. Use the verified owner from the work record and the shared routing policy. Route read-only receipt assessments to the verified coordinator for active technical work. Honor explicit holds.
 - Preserve edits, history and decisions. Keep private bindings, credentials and local operating details out of shared prompts, evidence and version control.
 - Identify each handoff by reservation and revision. Return a durable evidence reference and distinguish executed checks from skips.
 - Keep implementation, technical review and verification independent. Changed candidates need fresh evidence. Apply required CI and protected integration rules.
