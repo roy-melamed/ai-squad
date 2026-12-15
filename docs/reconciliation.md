@@ -127,16 +127,39 @@ per project. Read the current owner from the work record. Call
 `ai_squad.routing.route` with these values and the current verification,
 dependency, hold, unresolved receipt and busy flags.
 
-Both routes require a configured active technical stage. In the `cycle`
-eligibility callback, use an `active` result to offer an `Eligibility`
-binding for the verified owner. The callback runs again at delivery time,
-so use fresh evidence for the owner, stage and flags.
+Both routes require a configured active technical stage. Use fresh inputs
+in the cycle's eligibility callback, including when it runs again before
+delivery. In a worker-dispatching cycle, bind an `active` worker operation
+to the verified owner. Pass `unresolved=True` for prior receipts held by an
+external worker system. For that case, an `assessment` can bind a read-only
+notification to the verified coordinator. In a cycle that also queues worker
+changes, give the notification its own stable event ID and operation kind,
+and return no binding for the unresolved worker change.
 
-For `assessment`, offer a binding for the verified coordinator only on
-a separate read-only assessment change. Give that change a stable event
-identity and a distinct operation kind for the same issue and revision.
-Return no binding for the unresolved worker change. The normal reservation
-and native readback protocol confirms the coordinator's receipt and result.
-Settling the assessment leaves the worker change pending until current
-evidence resolves the prior receipts and the normal gates pass. Explicit
-holds and human-only stages block both routes.
+### Coordinator-only monitor
+
+A notification-only monitor binds both `active` and `assessment` events to
+the configured, verified coordinator session. All its queued events are
+notifications, including normal active-work notifications. The current
+work-record owner still participates in route eligibility. Keep external
+worker operations and their holds in their own action store. Confirming a
+notification settles only that notification. The external store remains
+authoritative for worker receipts, holds and any later action. Explicit
+policy holds and human-only stages block both notification routes.
+
+### Uncertain deliveries in the same ledger
+
+Recover the original reservation through `cycle(..., readback=...)` after
+restart. The cycle reads `sending`, `held` and `received` reservations before
+consulting eligibility for pending events. The adapter checks the original
+target and reservation correlation in the native session. Return `None`
+while evidence is unavailable, `Readback(turn, receipt)` once receipt is
+verified, and include the verified result for the same turn to settle.
+Settlement acknowledges the original event. The receipt can arrive in one
+scan and the matching result in a later scan or after another restart.
+
+Use this readback path for the original operation. Same-issue events are
+skipped for that scan, and the transactional issue fence prevents another
+claim while the original reservation is sending, held or received. The
+uncertain worker delivery and any coordinator notification for the same
+receipt require zero replays. Other eligible issues can proceed.

@@ -22,8 +22,10 @@ def route(
 ) -> Literal["active", "assessment"] | None:
     """Classify work in a configured active technical stage.
 
-    Assessment permits delivery of a read-only receipt lookup to the verified
-    coordinator. The caller supplies current project evidence for every flag.
+    Pass unresolved for receipts held by an external worker system. An
+    assessment permits a read-only notification to the verified coordinator.
+    For uncertain deliveries in the cycle's own ledger, use its readback
+    callback. The caller supplies current project evidence for every flag.
     """
     if not all(type(flag) is bool for flag in (verified, dependencies_ready, held, unresolved, busy)):
         return None

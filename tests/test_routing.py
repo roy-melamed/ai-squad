@@ -103,7 +103,7 @@ class RoutingTests(unittest.TestCase):
                              {"history", "held", "human"})
             self.assertEqual(assessments, set())
 
-    def test_cycle_delivers_one_coordinator_assessment_and_confirms_across_restart(self):
+    def test_external_receipt_assessment_is_delivered_and_confirmed_across_restart(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "scheduler.db"
             project = ProjectIdentity("site", "project", "repo", "root")
@@ -152,6 +152,79 @@ class RoutingTests(unittest.TestCase):
             self.assertEqual(store.active(), [])
             self.assertEqual(read_jobs, [job, job])
             self.assertEqual(sends, [job])
+
+    def test_same_ledger_timeout_uses_readback_across_restart_without_replay(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "scheduler.db"
+            project = ProjectIdentity("site", "project", "repo", "root")
+            issue = IssueIdentity(project, "uncertain")
+            work = Change("work-event", issue, "1", "work", "ready")
+            stale_notification = Change("notification-event", issue, "1", "assessment", "ready")
+            independent = Change(
+                "other-event", IssueIdentity(project, "independent"), "1", "work", "ready",
+            )
+            store = Reconciler(path, project)
+            store.intake(None, "initial", [work])
+            worker = SessionIdentity(project, "builder", "worker-session")
+            sends = []
+            read_jobs = []
+
+            def eligible(change):
+                # Assessment is only for external receipts. This issue's
+                # original worker delivery is held in the same ledger.
+                if change.kind == "work" and self.classify(stage=change.payload) == "active":
+                    return Eligibility(worker, "approval")
+                return None
+
+            def send(job):
+                sends.append(job)
+                if job.event == work.event:
+                    raise TimeoutError("delivery may have reached the worker")
+
+            timed_out = cycle(store, eligible, send, self.fail)
+            [original] = sends
+            self.assertEqual(timed_out["errors"], [work.event])
+            self.assertEqual(store.active(), [(original, "held")])
+
+            store = Reconciler(path, project)
+            store.intake("initial", "replayed", [work, stale_notification, independent])
+            checked = []
+
+            def observe_eligibility(change):
+                checked.append(change)
+                return eligible(change)
+
+            waiting = cycle(
+                store, observe_eligibility, send, lambda job: read_jobs.append(job), limit=3,
+            )
+            self.assertEqual(waiting["waiting"], [original.id])
+            self.assertEqual(checked, [independent, independent])
+            self.assertEqual([job.event for job in sends], [work.event, independent.event])
+            self.assertEqual(waiting["sent"], [sends[1].id])
+
+            def read_receipt(job):
+                if job.id == original.id:
+                    read_jobs.append(job)
+                    return Readback("original-turn", "native receipt")
+                return Readback("other-turn", "receipt", "result")
+
+            receipt = cycle(store, eligible, send, read_receipt)
+            self.assertEqual(receipt["received"], [original.id, sends[1].id])
+            self.assertEqual(receipt["sent"], [])
+            self.assertEqual(store.active(), [(original, "received")])
+
+            store = Reconciler(path, project)
+            finished = cycle(
+                store, eligible, send,
+                lambda job: read_jobs.append(job) or Readback("original-turn", "native receipt", "result"),
+            )
+            self.assertEqual(finished["settled"], [original.id])
+            self.assertEqual(finished["sent"], [])
+            self.assertEqual(cycle(store, eligible, send, self.fail)["sent"], [])
+            self.assertEqual(store.active(), [])
+            self.assertEqual(store.pending(), [stale_notification])
+            self.assertEqual(read_jobs, [original, original, original])
+            self.assertEqual([job.event for job in sends], [work.event, independent.event])
 
 
 if __name__ == "__main__":

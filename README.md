@@ -135,7 +135,7 @@ Discovery happens before planning. The coordinator manages handoffs across all f
 
 The queue claims a job atomically. A missing reply leaves the job reserved for investigation. A refusal holds the affected item. Another call can pick an independent item. Your runner must verify dependencies and identities, supply the actual work environment and check evidence. The CLI uses Git commit IDs for revisions. The Markdown workflow can use any immutable artifact identifier.
 
-Project schedulers can use [the shared routing policy](docs/reconciliation.md#route-verified-work) to classify work from the verified owner, configured stages and current gates. Routing applies across configured active technical stages. A verified coordinator can receive a read-only assessment of unresolved receipts.
+Project schedulers can use [the shared routing policy](docs/reconciliation.md#route-verified-work) to classify work from the verified owner, configured stages and current gates. Routing applies across configured active technical stages. A verified coordinator can receive read-only notifications about external worker receipts. The delivery cycle recovers its own uncertain reservations through native readback.
 
 Each `run` executes one adapter step. The built-in `start` loop processes eligible items until it reaches a gate or its step budget. Add `--watch 15` to poll while the process is running. Keep human decisions and release permissions outside worker access. For project-scoped scheduling and delivery reconciliation, see [reconciliation](docs/reconciliation.md).
 
