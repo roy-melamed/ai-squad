@@ -35,7 +35,8 @@ BEGIN
           AND json_extract(current.value, '$[1]') = revisions.revision
     );
 
-    UPDATE changes SET pending = 0
+    -- 2 means withdrawn by inventory, distinct from 0 (acknowledged).
+    UPDATE changes SET pending = 2
     WHERE pending = 1 AND event GLOB 'monitor-v1:*' AND NOT EXISTS (
         SELECT 1 FROM json_each(NEW.value, '$.rows') AS current
         WHERE current.key = changes.item

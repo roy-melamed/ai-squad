@@ -60,6 +60,37 @@ class MonitorTests(unittest.TestCase):
         self.scan({"a": ("ready", "2"), "c": ("ready", "4")})
         self.assertEqual([(c.issue.item, c.revision) for c in self.store.pending()], [("c", "4")])
 
+    def test_identical_reentry_only_restores_unsent_work(self):
+        rows = {key: ("ready", "v1") for key in ("new", "reserved", "sent", "handled")}
+        self.scan(rows, reconcile=rows)
+        events = {c.issue.item: c for c in self.store.pending()}
+        self.store.acknowledge(events["handled"].event)
+
+        def reserve(key):
+            change = events[key]
+            return self.store.reserve(
+                Operation(change.issue, "reconcile", change.revision), event=change.event,
+                approval="approval", target=SessionIdentity(self.project, "worker", "s"),
+            )
+
+        def check(job):
+            return Eligibility(job.target, job.approval)
+
+        prior = reserve("reserved")
+        sends = []
+        self.assertTrue(self.store.deliver(reserve("sent"), check, sends.append))
+        self.scan({})
+        self.assertFalse(self.store.pending())
+        self.assertFalse(self.store.deliver(prior, check, sends.append))
+        self.scan(rows)
+        self.assertEqual({c.issue.item for c in self.store.pending()}, {"new", "reserved"})
+        self.assertTrue(self.store.deliver(prior, check, sends.append))
+        self.assertTrue(self.store.deliver(reserve("new"), check, sends.append))
+        self.scan({})
+        self.scan(rows)
+        self.assertFalse(self.store.pending())
+        self.assertEqual(len(sends), 3)
+
     def test_project_and_action_hold_isolation(self):
         other_project = ProjectIdentity("site", "other", "other-repo", "/other")
         other = Reconciler(self.path.with_name("other.db"), other_project)

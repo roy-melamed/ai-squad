@@ -153,15 +153,23 @@ class Reconciler:
             for change in changes:
                 self._check_issue(change.issue)
                 body = _encode(change)
-                row = db.execute("SELECT body FROM changes WHERE event = ?", (change.event,)).fetchone()
+                row = db.execute("SELECT body, pending FROM changes WHERE event = ?", (change.event,)).fetchone()
                 if row:
                     if row[0] != body:
                         raise ValueError("conflicting event identity")
-                    continue
-                db.execute(
-                    "INSERT INTO changes (event, item, revision, body) VALUES (?, ?, ?, ?)",
-                    (change.event, change.issue.item, change.revision, body),
-                )
+                    if row[1] != 2:
+                        continue
+                    # Restore withdrawn work only when no attempt reached transport.
+                    if db.execute("""SELECT 1 FROM operations WHERE state != 'reserved'
+                                      AND json_extract(body, '$.event') = ?""",
+                                  (change.event,)).fetchone():
+                        continue
+                    db.execute("UPDATE changes SET pending=1 WHERE event=?", (change.event,))
+                else:
+                    db.execute(
+                        "INSERT INTO changes (event, item, revision, body) VALUES (?, ?, ?, ?)",
+                        (change.event, change.issue.item, change.revision, body),
+                    )
                 db.execute(
                     "INSERT OR REPLACE INTO revisions VALUES (?, ?)",
                     (change.issue.item, change.revision),
