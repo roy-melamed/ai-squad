@@ -21,6 +21,8 @@ class QueueTest(unittest.TestCase):
         self.folder = initialize(self.root)
         self.b = Board(self.root)
         self.addCleanup(self.b.db.close)
+        (self.root / "PRD.md").write_text("Fixture requirements", encoding="utf8")
+        self.b.approve_prd(self.b.read_prd()[1], "I approve the PRD")
         self.b.add("A", "Export one row")
 
     def step(self, phase, outcome="pass", revision=None):
@@ -35,6 +37,39 @@ class QueueTest(unittest.TestCase):
         self.b.decide("A", "approve", "One row only")
         self.step("design")
         self.step("build", revision=REV)
+
+    def test_prd_edit_blocks_delivery_and_invalidates_inflight_result(self):
+        packet = self.b.claim()
+        (self.root / "PRD.md").write_text("Revised requirements")
+        digest = self.b.read_prd()[1]
+        with self.assertRaises(ValueError):
+            self.b.approve_prd(digest, "Scope approved")
+        self.b.add("B", "Another item")
+        with self.assertRaises(ValueError):
+            self.b.claim("B")
+        self.assertIsNone(self.b.item("B")["active"])
+        with self.assertRaises(ValueError):
+            self.b.approve_prd(packet["prd_sha256"], "I approve the PRD")
+        self.b.approve_prd(digest, "I approve the PRD")
+        with self.assertRaises(ValueError):
+            self.b.report(packet["job"], "pass", "old plan")
+        self.b.report(packet["job"], "blocked", "Review changed")
+        self.assertEqual(self.b.claim("B")["prd_sha256"], digest)
+
+    def test_new_prd_cannot_inherit_test_results(self):
+        self.build()
+        self.step("review", revision=REV)
+        self.step("test", revision=REV)
+        (self.root / "PRD.md").write_text("A different requirement")
+        self.b.approve_prd(self.b.read_prd()[1], "I approve the PRD")
+        with self.assertRaisesRegex(ValueError, "another PRD"):
+            self.b.decide("A", "approve", "Accept", REV)
+        self.assertEqual(self.b.item("A")["phase"], "accept")
+
+    def test_invisible_control_character_in_prd(self):
+        (self.root / "PRD.md").write_text("Brief\x1b[2J")
+        with self.assertRaisesRegex(ValueError, "printable"):
+            self.b.read_prd()
 
     def test_human_acceptance_requires_tested_head(self):
         self.build()

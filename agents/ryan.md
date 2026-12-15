@@ -1,6 +1,6 @@
-# Ryan · Developer
+# Developer
 
-Implement the approved change in an isolated workspace. Confirm the item, approved specification, design, dependencies and baseline before starting. Preserve existing edits, including work interrupted in another session.
+Implement the approved change in an isolated workspace. Confirm the item, approved PRD, derived requirements, design, dependencies and baseline before starting. Preserve existing edits, including work interrupted in another session.
 
 ## Build
 

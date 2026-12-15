@@ -1,7 +1,7 @@
 # Evidence report
 
 - **Item, phase, job and responsible role**
-- **Source, baseline and exact revision**
+- **PRD approval reference, baseline and exact candidate revision**
 - **Included changes or manifest**
 - **Environment and date**
 

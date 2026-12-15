@@ -15,8 +15,8 @@
     "test": "pam.md"
   },
   "instructions": {
-    "plan": "Write a testable specification from the brief. Return the artifact reference for the owner's scope decision.",
-    "design": "Check the approved requirements. Document boundaries, dependencies, alternatives and verification steps.",
+    "plan": "Derive testable requirements from the approved PRD. Return the requirements reference.",
+    "design": "Check the PRD and derived requirements. Document boundaries, dependencies, alternatives and verification steps.",
     "build": "Implement approved scope in isolation. Return evidence and a full lowercase Git commit ID.",
     "review": "Review the exact submitted revision. Return the revision, findings and durable verdict reference.",
     "test": "Independently test the reviewed revision. Return the revision, outcomes, skips and evidence reference."

@@ -1,5 +1,6 @@
 """A local, transactional handoff queue. Only the adapter talks to an agent."""
 from contextlib import contextmanager
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -25,6 +26,10 @@ PROMPTS = {
     "test": "Check out the exact reviewed revision separately. Run the acceptance checks and negative cases. Report what actually ran and link the evidence.",
 }
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS prd_approvals(
+    seq INTEGER PRIMARY KEY, project TEXT NOT NULL, digest TEXT NOT NULL,
+    decision TEXT NOT NULL, approved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS items(
     id TEXT PRIMARY KEY, brief TEXT NOT NULL, phase TEXT NOT NULL,
     revision TEXT, hold TEXT, active TEXT UNIQUE, generation INTEGER NOT NULL DEFAULT 0
@@ -71,6 +76,7 @@ def initialize(root, kit=None):
 class Board:
     def __init__(self, root):
         folder = Path(root) / ".squad"
+        self.root = Path(root).resolve()
         cfg = json.loads((folder / "team.json").read_text(encoding="utf8"))
         self.coordinator = required(cfg["coordinator"])
         self.roles, self.prompts = cfg["roles"], cfg["instructions"]
@@ -133,18 +139,73 @@ class Board:
                 self.log(key, "added", brief=brief)
             return self.item(key)
 
+    def read_prd(self):
+        path = self.root / "PRD.md"
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("write PRD.md at the project root and run approve-prd")
+        data = path.read_bytes()
+        text = data.decode("utf8")
+        required(text)
+        if any(not char.isprintable() and char not in "\r\n\t" for char in text):
+            raise ValueError("PRD.md must be printable Markdown")
+        return text, hashlib.sha256(data).hexdigest()
+
+    def approve_prd(self, digest, decision):
+        """Trusted owner input only. Never infer approval from a worker or ticket."""
+        if required(decision).casefold().rstrip(".!") != "i approve the prd":
+            raise ValueError("explicit PRD approval required")
+        with self.write():
+            if self.read_prd()[1] != digest:
+                raise ValueError("PRD changed during review")
+            prior = self.db.execute(
+                "SELECT digest FROM prd_approvals WHERE project=? ORDER BY seq DESC LIMIT 1",
+                (str(self.root),)).fetchone()
+            if not prior or prior["digest"] != digest:
+                self.db.execute("INSERT INTO prd_approvals(project,digest,decision) VALUES(?,?,?)",
+                                (str(self.root), digest, decision))
+        return {"approved": digest}
+
+    def verified_prd(self):
+        digest = self.read_prd()[1]
+        approval = self.db.execute(
+            "SELECT digest FROM prd_approvals WHERE project=? ORDER BY seq DESC LIMIT 1",
+            (str(self.root),)).fetchone()
+        if not approval or approval["digest"] != digest:
+            raise ValueError("current PRD.md requires owner review with approve-prd")
+        return digest
+
+    def current_evidence(self, key, digest):
+        prior = self.db.execute(
+            "SELECT packet FROM jobs WHERE item=? ORDER BY generation DESC LIMIT 1",
+            (key,)).fetchone()
+        if not prior or json.loads(prior["packet"]).get("prd_sha256") != digest:
+            raise ValueError("prior evidence belongs to another PRD; retire or replan the item")
+
     def claim(self, key=None, *, manual_test=False):
         with self.write():
-            row = self.db.execute("""
+            rows = self.db.execute("""
                 SELECT * FROM items WHERE active IS NULL AND hold IS NULL
                 AND phase IN ('plan','design','build','review','test')
                 AND (? IS NULL OR id=?) AND (phase != 'test' OR ? = 0)
-                ORDER BY generation,rowid LIMIT 1
-            """, (key, key, manual_test)).fetchone()
-            if not row:
+                ORDER BY generation,rowid
+            """, (key, key, manual_test)).fetchall()
+            if not rows:
                 return None
-            phase, key, job = row["phase"], row["id"], uuid.uuid4().hex
-            packet = dict(job=job, item=key, phase=phase, role=self.roles[phase],
+            digest = self.verified_prd()
+            for row in rows:
+                phase = row["phase"]
+                if phase != "plan":
+                    try:
+                        self.current_evidence(row["id"], digest)
+                    except ValueError:
+                        if key is not None:
+                            raise
+                        continue
+                break
+            else:
+                return None
+            key, job = row["id"], uuid.uuid4().hex
+            packet = dict(prd_sha256=digest, job=job, item=key, phase=phase, role=self.roles[phase],
                           coordinator=self.coordinator, instruction=self.prompts[phase],
                           brief=row["brief"], revision=row["revision"], history=self.history(key))
             self.db.execute("INSERT INTO jobs(id,item,phase,generation,packet) VALUES(?,?,?,?,?)",
@@ -167,6 +228,10 @@ class Board:
                 return item
             if item["active"] != job or item["hold"]:
                 raise ValueError("job is no longer active")
+            if outcome in ("pass", "changes"):
+                expected = json.loads(work["packet"]).get("prd_sha256")
+                if self.verified_prd() != expected:
+                    raise ValueError("job predates this PRD approval; reconcile it as blocked")
             head = item["revision"]
             if phase in ("review", "test") and outcome in ("pass", "changes"):
                 if not head or revision != head:
@@ -218,6 +283,10 @@ class Board:
             phase = item["phase"]
             if phase == "closed" or item["active"]:
                 raise ValueError("cannot change closed or in-flight work")
+            if action in ("approve", "resume"):
+                digest = self.verified_prd()
+                if phase != "plan":
+                    self.current_evidence(key, digest)
             if action == "drop":
                 target = "closed"
             elif item["hold"]:

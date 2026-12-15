@@ -16,6 +16,8 @@ def demo():
         initialize(root)
         board = Board(root)
         try:
+            (Path(root) / "PRD.md").write_text("# Simulated queue exercise", encoding="utf8")
+            board.approve_prd(board.read_prd()[1], "I approve the PRD")
             board.add("DOC-1", "Write a glossary")
             first = board.claim()
             board.report(first["job"], "pass", "spec/glossary.md")
@@ -85,6 +87,7 @@ def parser():
     init = commands.add_parser("init", help="create local configuration without overwriting")
     init.add_argument("--kit", type=Path, metavar="CLONE",
                       help="copy portable agents, skills and templates from an AI Squad clone")
+    commands.add_parser("approve-prd", help="present the full project PRD and record the owner's decision")
     commands.add_parser("status", help="list items, holds, jobs and claim times")
     add = commands.add_parser("add", help="register a brief once")
     add.add_argument("key")
@@ -136,7 +139,12 @@ def main():
         try:
             if method == "start":
                 return live.start(root.resolve(), board, **args)
-            if method == "import-issue":
+            if method == "approve-prd":
+                document, digest = board.read_prd()
+                print(f"{board.root / 'PRD.md'}  SHA-256 {digest}\n\n{document}", file=sys.stderr)
+                print("Owner only. Type 'I approve the PRD' to proceed:", file=sys.stderr)
+                answer = board.approve_prd(digest, sys.stdin.readline().strip())
+            elif method == "import-issue":
                 answer = board.add(args["key"], issues.issue(args["source"], args["reference"]))
             elif method == "run":
                 answer = run_adapter(board, args["item"], args["adapter"], args["timeout"])

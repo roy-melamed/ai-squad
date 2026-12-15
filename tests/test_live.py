@@ -40,6 +40,8 @@ class LiveTest(unittest.TestCase):
                  "review=critic", "--edit", "math.py", "--read", "test.py", "--manual")
         self.board = Board(self.root)
         self.addCleanup(self.board.db.close)
+        (self.root / "PRD.md").write_text("Fixture requirements", encoding="utf8")
+        self.board.approve_prd(self.board.read_prd()[1], "I approve the PRD")
         self.board.add("A", "Return 42")
         self.config = live.settings_for(self.root)
         self.config.update(manual=False, image="sample", check="check")
