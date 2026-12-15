@@ -35,7 +35,7 @@ def returned(store: Reconciler, item: str, revision: str) -> Return | None:
         rows = db.execute(
             """SELECT id,body,state,receipt,result FROM operations
                WHERE json_extract(body,'$.operation.issue.item')=?
-               ORDER BY rowid DESC LIMIT 8""", (item,)
+               ORDER BY rowid DESC LIMIT 11""", (item,)
         ).fetchall()
     finally:
         db.close()
@@ -94,6 +94,11 @@ def next_leg(results: tuple[str, ...]) -> str | None:
         ("build", "built", "passed"): "report",
         ("build", "built", "blocked"): "report",
         ("build", "blocked"): "report",
+        ("build", "built", "blocked", "correct"): "correct",
+        ("build", "built", "blocked", "correct", "built"): "recheck",
+        ("build", "built", "blocked", "correct", "blocked"): "reconcile",
+        ("build", "built", "blocked", "correct", "built", "passed"): "reconcile",
+        ("build", "built", "blocked", "correct", "built", "blocked"): "reconcile",
     }.get(results)
 
 

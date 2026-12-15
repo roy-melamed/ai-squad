@@ -41,3 +41,9 @@ After restoring technical ownership, distinguish open delivery from a finished w
 After a read-only assessment, use the continuation adapter to match the settled reply, ownership return and assessment in order. Bind a new reservation to that return and the current revision. Recheck the original decision, responsible accounts, authorized operation, live sessions, dependencies, native receipts and limits at delivery. Use the project dispatcher or a separately reserved build and independent review. Reconcile results before advancing. Never add a second action after an active handoff or replay an ambiguous delivery.
 
 A continuation needs a verified operation, immutable candidate, baseline and limits. Recheck the current artifact and the permitted operation before reservation and delivery. Require distinct live role, terminal and native session identities for coordination, implementation and review. Missing or mismatched evidence keeps the operation pending for reconciliation.
+
+## Reconcile findings with the tracker
+
+After a rejected local build, verify the independent finding against the sealed artifact. If the same authority covers a distinct correction, record the adapter's explicit correction order. Require a new artifact, a regression test and fresh independent review. Keep the rejected artifact intact. Stop on a repeated blocker, conflicting evidence, a hold or a change in scope.
+
+Use the configured tracker account to match technical ownership to the next assigned role. Record the intent before a write, verify the actual field changes and resume uncertain writes through readback only. Keep local engineering in its active phase. Use the review column only for an actual pending change request. Return dependent checks to the waiting queue while their prerequisites are blocked. Reserve acceptance for verified passing evidence.

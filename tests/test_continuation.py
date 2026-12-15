@@ -84,3 +84,18 @@ class TestReturn(unittest.TestCase):
         self.assertFalse(a.permits(rules,("revision","changed")))
         self.assertFalse(a.permits({"check":"live"},("revision","base")))
         self.assertFalse(a.permits({"run":"offline"},("revision","base")))
+
+    def test_rework_requires_review_and_coordinator_and_stops_after_one_correction(self):
+        rejected = ("build", "built", "blocked")
+        self.assertEqual(next_leg(rejected), "report")
+        self.assertIsNone(next_leg(rejected + ("stop",)))
+        self.assertIsNone(next_leg(("build", "blocked", "correct")))
+        self.assertIsNone(next_leg(("review", "blocked", "correct")))
+        authorized = rejected + ("correct",)
+        self.assertEqual(next_leg(authorized), "correct")
+        self.assertEqual(next_leg(authorized + ("built",)), "recheck")
+        self.assertEqual(next_leg(authorized + ("blocked",)), "reconcile")
+        for verdict in ("blocked", "passed"):
+            result = authorized + ("built", verdict)
+            self.assertEqual(next_leg(result), "reconcile")
+            self.assertIsNone(next_leg(result + ("correct",)))

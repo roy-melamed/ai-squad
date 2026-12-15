@@ -19,3 +19,9 @@ On a scheduled response, verify the original question, the authorized author's f
 A read-only assessment does not complete the requested work. The scheduler may present a separate continuation after verifying the decision, tracker return and assessment against their native receipts. Confirm the exact authorized operation, candidate, prerequisite evidence and remaining limits. Reconcile prior attempts first. Keep older holds in force. Use the configured dispatcher for the distinct authorized action or give the scheduled worker order it supports. Verify the actual result before advancing. An approval for one step never implies authorization for later steps.
 
 Before routing a decision, record the exact operation, immutable candidate, baseline and limits in the adapter's structured decision record. The scheduler checks these against fresh evidence before each delivery. Distinct role names are insufficient for independent review. Verify separate sessions and terminals.
+
+## Reconcile findings with the tracker
+
+After a rejected local build, verify the independent finding against the sealed artifact. If the same authority covers a distinct correction, record the adapter's explicit correction order. Require a new artifact, a regression test and fresh independent review. Keep the rejected artifact intact. Stop on a repeated blocker, conflicting evidence, a hold or a change in scope.
+
+Use the configured tracker account to match technical ownership to the next assigned role. Record the intent before a write, verify the actual field changes and resume uncertain writes through readback only. Keep local engineering in its active phase. Use the review column only for an actual pending change request. Return dependent checks to the waiting queue while their prerequisites are blocked. Reserve acceptance for verified passing evidence.
