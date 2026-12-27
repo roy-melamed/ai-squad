@@ -2,6 +2,8 @@
 
 # URL Shortener API
 
+> This page is about the first squad, which built the API. Since December 2026 [AI Squad V2](https://github.com/roy-melamed/ai-squad-v2) works on the project. The [current state](https://github.com/roy-melamed/url-shortener-api/tree/stage#readme) is on the `stage` branch.
+
 **Built end to end by AI Squad, with Roy Melamed as the human product owner.** The agents wrote the application code, tests and technical documentation. Roy set the goals, narrowed the MVP, reviewed evidence and authorized the private demo.
 
 [Source](https://github.com/roy-melamed/url-shortener-api) · [API contract](https://github.com/roy-melamed/url-shortener-api/blob/main/tests/contract/openapi.json) · [Test suite](https://github.com/roy-melamed/url-shortener-api/tree/main/tests) · [Reviewed baseline](https://github.com/roy-melamed/url-shortener-api/commit/f726beb6fa0e9c2dd279fb9541c038ed1de21114)

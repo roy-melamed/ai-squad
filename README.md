@@ -1,5 +1,7 @@
 # AI Squad
 
+> **This is my first squad. [AI Squad V2](https://github.com/roy-melamed/ai-squad-v2) has replaced it** and is the one I use and work on now. V2 takes its work straight from Jira, tests and reviews each change, and tries the result in a real browser before a person approves it. This repository stays as a kit you can run locally with your own models, and as the record of how the first team worked.
+
 **Choose your models, give the squad a task and review a real Git branch.**
 
 Start with a brief. A planner turns it into acceptance checks, a developer implements the approved scope, and separate reviewers and testers check the result. You decide what to build and whether the evidence is good enough to accept it.
