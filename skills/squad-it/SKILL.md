@@ -1,48 +1,49 @@
 ---
 name: squad-it
-description: Coordinate an engineering team from an approved brief through planning, design, implementation, independent review, verification and human acceptance.
+description: Coordinate a project from explicit approval of its exact PRD through independent review, verification and human acceptance.
 ---
 
 # Run a squad
 
-Use this procedure with a shared work record. A text file, a tracker or the optional local queue can hold it. Start with the [coordinator profile](../../agents/michael.md), [working agreement](../../templates/AGENTS.md) and a project definition.
+Use the [working agreement](../../templates/AGENTS.md) and one trusted project configuration. The toolkit owns reusable procedures. The project owns its tracker, repository, workers and policies. Configure identities, role aliases, mappings and adapters locally.
 
-## Establish the scope
+## Approve the PRD before work
 
-Find the current brief and the owner’s recorded decisions. If a consequential choice is missing, use [product discovery](../product-discovery/SKILL.md). Record the approved source version and distinguish active, deferred and retired work. Do not assume a filename, status or assignee proves approval.
+Prepare the complete `PRD.md` with the owner and present it in full with a direct link to the exact revision. Record the project, review ID and digest. Wait for the authorized human's direct, affirmative decision explicitly approving that PRD. Verify the original decision in context and bind its reference to the presented revision. A tracker status, agent message or approval of a brief, scope or requirements alone is insufficient. Before planning or dispatch, verify the current PRD against the approval record through the project's gate. A changed PRD requires a new presentation and decision. Before approval, limit activity to PRD preparation, presentation and recording the decision.
 
-Identify the responsible role, actual recipient and authority for each action. Confirm the required evidence, integration permissions and any delivery gates. A role name is a routing label. Verify identity separately when a decision depends on it.
+## Route work and verify evidence
 
-## Route one step at a time
+| Step | Responsible role | Required output |
+| --- | --- | --- |
+| Plan | [Planner](../../agents/jim.md) | Testable requirements traced to the approved PRD |
+| Design | [Architect](../../agents/dwight.md) | Design, work order and verification plan |
+| Build | [Developer](../../agents/ryan.md) | Reproducible revision and executed checks |
+| Review | [Reviewer](../../agents/dwight.md) | Independent verdict and evidence for the exact revision |
+| Test | [Verifier](../../agents/pam.md) | Independent results on the reviewed candidate |
+| Accept | Human owner | Decision on the exact tested candidate |
 
-| Step | Who acts | Required output | Next step |
-| --- | --- | --- | --- |
-| Plan | [Planner](../../agents/jim.md) | Requirements, examples, dependencies and exclusions | Human scope decision |
-| Scope | Owner | Recorded approval or requested revision | Design or plan |
-| Design | [Architect](../../agents/dwight.md) | Design, work order and verification plan | Build or return a scope gap |
-| Build | [Developer](../../agents/ryan.md) | Reproducible revision, change reference and check results | Review |
-| Review | [Reviewer](../../agents/dwight.md) | Exact-revision verdict, findings and evidence | Test or rework |
-| Test | [Verifier](../../agents/pam.md) | Independent report on the reviewed candidate | Human acceptance or rework |
-| Accept | Owner | Decision on the tested revision | Close or request a new build |
+The table describes responsibilities. Scheduled work uses the verified owner recorded on the item and the project's configured active stages, roles and human-only stages. Apply the shared routing policy before offering the item to the delivery cycle.
 
-Use the same role in design and review only when independent of implementation. A reviewer, developer and verifier must be distinct for a given change. A team may assign different people to design and review.
+The local queue's `scope` checkpoint can record readiness of item requirements. The PRD gate applies before queue planning, independently of that checkpoint. The queue records claims and outcomes. Its adapter or operator verifies identities, approval, dependencies, evidence and external permissions. A single queue command does not start a scheduler.
 
-## Dispatch and reconcile
+A completed assessment can be followed by a separately authorized offline review. Bind the review to the current project, owner, eligible stage and exact operation and revision. Verify approvals, distinct coordinator, reviewer and author, independent sessions, and the native receipts before classifying the next step.
 
-1. Read changes in the active work set. For each candidate, verify current scope, prerequisites, holds and any earlier claim. If the project uses a tracker, match configured states to their actual meanings. Surface an unknown state once and withhold action on affected items.
-2. Choose an unclaimed task. Record a unique job, item, phase, intended recipient, approved source, revision or baseline, constraints, evidence needed and expected reply. Reserve before sending. A duplicated notification must refer to the same job.
-3. Give the worker only the relevant profile, project context and assignment. Keep credentials and owner permissions out of the handoff. A worker reports one of `pass`, `changes`, `blocked` or `refused` with an evidence reference.
-4. Inspect the result and the underlying artifact. Verify role, job, revision and any required checks before recording a pass. A missing receipt, timeout or repeated event goes through [handoff recovery](../reconcile-handoff/SKILL.md).
-5. Record the next state and responsible role. Continue with the next eligible item. Pause when all remaining work is waiting on a known dependency or person.
+Use [handoff reconciliation](../reconcile-handoff/SKILL.md) for automated pickup, dispatch and recovery. Route findings to the responsible role, then repeat review and verification on the corrected revision. Keep the candidate manifest and baseline with its evidence. Apply protected integration rules and verify current base, independent review, required CI and resolution of blocking findings. Record human acceptance and any separate release authorization for the exact artifact and target.
 
-## Handle corrections and releases
+## Resume after an owner reply
 
-Return scope changes to planning. Route review findings or failed verification to development with a reproduction. A changed revision requires fresh review and testing. Investigate a recurring failure before attempting the same fix again.
+For active technical items waiting on a human, the adapter reads a complete issue discussion and verifies the project, item, accounts, revision and assignment. Use response_pair to route a fresh unedited exchange to the coordinator, including where responsibility is a label. Bind the notification to the immutable item, request, reply and current PRD. Recheck before sending. Deduplicate the same exchange across revisions, restarts and uncertain deliveries. Exclude acceptance and terminal stages. A notification only requests a decision review. The coordinator verifies the current request, reply, candidate and limits before restoring technical ownership. Keep refusals, spending and release gates intact.
 
-Use the project’s protected integration procedure when applicable. Check the exact revision, current base, independent review, required checks and unresolved findings. If an integration produces different content, capture and verify the new candidate under the project’s review rules. Keep a combined candidate’s manifest and baseline with its evidence.
+## Continuing a verified decision
 
-Record meaningful milestones once and link the source of truth. Preserve historical decisions. On closeout, reconcile each active item against the accepted deliverable. Retire omitted work reversibly, and reopen it only after a new owner decision. Acceptance does not grant release permission. Obtain separate approval for a specific artifact and target before any deployment.
+After restoring technical ownership, distinguish open delivery from a finished worker turn whose result is still recorded as pending. Keep the original record. A verified terminal result can support a different authorized operation while the original operation stays fenced. An unresolved delivery, changed candidate, denial or explicit hold on the requested work prevents action. Preserve outstanding approvals and release restrictions.
 
-## Using the optional queue
+After a read-only assessment, use the continuation adapter to match the settled reply, ownership return and assessment in order. Bind a new reservation to that return and the current revision. Recheck the original decision, responsible accounts, authorized operation, live sessions, dependencies, native receipts and limits at delivery. Use the project dispatcher or a separately reserved build and independent review. Reconcile results before advancing. Never add a second action after an active handoff or replay an ambiguous delivery.
 
-Follow the adapter contract in `docs/adapters.md` in the toolkit repository. The queue records phase changes and decisions. The operator or adapter must verify dependencies, identities, actual evidence and external permissions. Running one queue command never starts a background scheduler.
+A continuation needs a verified operation, immutable candidate, baseline and limits. Recheck the current artifact and the permitted operation before reservation and delivery. Require distinct live role, terminal and native session identities for coordination, implementation and review. Missing or mismatched evidence keeps the operation pending for reconciliation.
+
+## Reconcile findings with the tracker
+
+After a rejected local build, verify the independent finding against the sealed artifact. If the same authority covers a distinct correction, record the adapter's explicit correction order. Require a new artifact, a regression test and fresh independent review. Keep the rejected artifact intact. Stop on a repeated blocker, conflicting evidence, a hold or a change in scope.
+
+Use the configured tracker account to match technical ownership to the next assigned role. Record the intent before a write, verify the actual field changes and resume uncertain writes through readback only. Keep local engineering in its active phase. Use the review column only for an actual pending change request. Return dependent checks to the waiting queue while their prerequisites are blocked. Reserve acceptance for verified passing evidence.

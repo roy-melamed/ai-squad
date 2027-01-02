@@ -5,7 +5,7 @@ from pathlib import Path
 
 AGENTS = ("michael", "jim", "dwight", "ryan", "pam", "product-manager")
 SKILLS = ("squad-it", "product-discovery", "reconcile-handoff")
-TEMPLATES = ("AGENTS.md", "brief.md", "requirements.md", "design.md", "evidence.md",
+TEMPLATES = ("AGENTS.md", "PRD.md", "brief.md", "requirements.md", "design.md", "evidence.md",
              "integrations.json")
 FILES = {
     **{f"agents/{name}.md": f"agents/{name}.md" for name in AGENTS},

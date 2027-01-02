@@ -1,7 +1,7 @@
 # Product brief
 
 - **Title and version**
-- **Owner and decision record**
+- **Owner and discovery decision references**
 - **Status** Draft
 
 ## Problem and audience
@@ -22,4 +22,4 @@ Record quality, privacy, accessibility, timing and budget constraints. Give one 
 | --- | --- | --- |
 | | | |
 
-Keep assumptions visible and attach approval to the exact version.
+Keep assumptions visible and carry agreed inputs into the PRD for review.

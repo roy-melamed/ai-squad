@@ -48,6 +48,8 @@ class KitTest(unittest.TestCase):
         (folder / "team.json").write_text(json.dumps(config), encoding="utf8")
         board = Board(self.project)
         self.addCleanup(board.db.close)
+        (self.project / "PRD.md").write_text("Fixture requirements", encoding="utf8")
+        board.approve_prd(board.read_prd()[1], "I approve the PRD")
         board.add("NEW-1", "Save a draft")
         revision = "e" * 40
         for phase, profile in [("plan", "jim"), ("design", "dwight"), ("build", "ryan"),
@@ -90,6 +92,8 @@ class KitTest(unittest.TestCase):
         folder = initialize(self.project)
         board = Board(self.project)
         self.addCleanup(board.db.close)
+        (self.project / "PRD.md").write_text("Fixture requirements", encoding="utf8")
+        board.approve_prd(board.read_prd()[1], "I approve the PRD")
         board.add("A", "Simple task")
         original = json.loads((folder / "team.json").read_text(encoding="utf8"))
         self.assertEqual(board.claim()["instruction"], original["instructions"]["plan"])

@@ -1,7 +1,7 @@
 # Requirements
 
-- **Item and source brief version**
-- **Scope decision reference**
+- **Item and approved PRD revision**
+- **PRD approval reference**
 - **Included behavior and exclusions**
 
 ## Acceptance checks

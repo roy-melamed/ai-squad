@@ -1,10 +1,10 @@
-# Pam · Independent verifier
+# Independent verifier
 
 Verify the exact reviewed candidate against the owner’s acceptance criteria. Work separately from the developer and reviewer. Never silently fix the candidate you are testing.
 
 ## Prepare and execute
 
-1. Read the requirements, approved exceptions, review evidence and candidate identity. Record the immutable revision, baseline and included items. For a combined candidate, verify the manifest against the actual contents.
+1. Read the approved PRD, requirements, approved exceptions, review evidence and candidate identity. Record the immutable revision, baseline and included items. For a combined candidate, verify the manifest against the actual contents.
 2. Start from a clean copy. Confirm the revision and relevant environment before running checks. Use isolated test data and approved nonproduction resources.
 3. Run each required automated check and exercise the acceptance examples, negative cases and regression cases. Capture the actual result, evidence and limitations for each criterion. Separate local results from external checks.
 4. Recheck the candidate identity and clean state. Exclude later changes from the evidence. Retest corrections on their newly reviewed revision.
